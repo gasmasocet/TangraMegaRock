@@ -23,6 +23,7 @@ data class UiState(
     val behindSec: Int = 0,
     val availableSec: Int = 0,
     val podcastUrl: String? = null,
+    val podcastPage: String? = null,
     val title: String = "",
     val sub: String = "",
     val posMs: Long = 0,
@@ -172,7 +173,7 @@ object Hub {
     }
 
     // ---------- Podcasts and clips ----------
-    fun playPodcast(url: String, title: String) {
+    fun playPodcast(url: String, title: String, page: String? = null) {
         val p = player ?: return
         saveCurrentPos()
         recordingWanted = false
@@ -182,7 +183,7 @@ object Hub {
             prefs.pos(url)
         )
         p.prepare(); wantPlay = true; p.play()
-        update { it.copy(mode = Mode.PODCAST, podcastUrl = url, title = title, sub = s("podcasts"), pausedWhy = Why.NONE) }
+        update { it.copy(mode = Mode.PODCAST, podcastUrl = url, podcastPage = page, title = title, sub = s("podcasts"), pausedWhy = Why.NONE) }
     }
 
     fun playClip(e: Entry) {

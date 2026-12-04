@@ -138,7 +138,7 @@ fun App() {
             Box(Modifier.padding(pad).fillMaxSize()) {
                 when (tab) {
                     0 -> LiveScreen(st, t, lang, myTime) { myTime = it; Hub.prefs.myTime = it }
-                    1 -> PodcastScreen(st, t)
+                    1 -> PodcastScreen(st, t, lang)
                     2 -> HistoryScreen(st, t, myTime)
                     else -> SettingsScreen(t, lang, myTime, { lang = it; Hub.prefs.lang = it }, { myTime = it; Hub.prefs.myTime = it })
                 }
@@ -419,19 +419,35 @@ fun MiniBar(st: UiState, t: (String) -> String) {
 
 // ---------------- Podcasts ----------------
 @Composable
-fun PodcastScreen(st: UiState, t: (String) -> String) {
-    var eps by remember { mutableStateOf(FALLBACK_EPISODES) }
+fun PodcastScreen(st: UiState, t: (String) -> String, lang: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var eps by remember(lang) { mutableStateOf<List<Episode>>(emptyList()) }
+    var offline by remember(lang) { mutableStateOf(false) }
+    var fetching by remember(lang) { mutableStateOf(true) }
+    var reload by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { eps = withContext(Dispatchers.IO) { fetchEpisodes() } }
+    LaunchedEffect(lang, reload) {
+        fetching = true
+        val r = withContext(Dispatchers.IO) { fetchEpisodes(ctx, lang) }
+        eps = r.items; offline = r.offline; fetching = false
+    }
     val scope = rememberCoroutineScope()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
             H1(t("podcasts"))
             Text(t("podSub"), color = Mute, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            if (fetching && eps.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 12.dp)) {
+                CircularProgressIndicator(color = Red, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp)); Text(t("loading"), color = Mute)
+            }
+            if (!fetching && offline) Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t(if (eps.isEmpty()) "podOffline" else "podOld"), color = Mute, fontSize = 14.sp)
+                Pill(t("retry"), false) { reload++ }
+            }
         }
         items(eps, key = { it.page }) { ep ->
-            val current = st.mode == Mode.PODCAST && st.podcastUrl != null && st.podcastUrl == ep.mp3
+            val current = st.mode == Mode.PODCAST && (st.podcastPage == ep.page || (ep.mp3 != null && ep.mp3 == st.podcastUrl))
             val playing = current && (st.playing || (Hub.wantPlay && st.buffering))
             Row(
                 Modifier.fillMaxWidth().clickable {
@@ -440,7 +456,7 @@ fun PodcastScreen(st: UiState, t: (String) -> String) {
                         scope.launch {
                             val url = withContext(Dispatchers.IO) { resolveMp3(ep) }
                             loading = null
-                            if (url == null) Hub.toast(t("noMp3")) else Hub.playPodcast(url, ep.title)
+                            if (url == null) Hub.toast(t("noMp3")) else Hub.playPodcast(url, ep.title, ep.page)
                         }
                     }
                 }.padding(vertical = 12.dp),

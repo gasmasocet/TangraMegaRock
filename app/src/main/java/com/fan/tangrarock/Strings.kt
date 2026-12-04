@@ -17,7 +17,7 @@ object T {
         "quality" to "Stream quality", "mp3note" to "Works everywhere", "aacnote" to "Clearer sound", "oggnote" to "No rewind",
         "week" to "This week on air", "timesIn" to "Times in", "sofiaTime" to "Sofia time", "myTime" to "My time",
         "today" to "Today", "onNow" to "on now",
-        "podSub" to "Recorded shows from radiotangra.com", "loading" to "Loading…", "noMp3" to "Could not find the audio for this episode",
+        "podSub" to "Recorded shows from radiotangra.com, newest first", "loading" to "Loading…", "noMp3" to "Could not find the audio for this episode",
         "resumes" to "Resumes where you stopped",
         "playedWhile" to "Played while I listened", "search" to "Search artist, song or show",
         "all" to "All", "rememberedF" to "Remembered", "fromStream" to "From stream",
@@ -31,7 +31,7 @@ object T {
         "stop1" to "You press pause", "stop2" to "A phone call rings or is active (resumes after)",
         "stop3" to "Headphones are unplugged or disconnected",
         "about" to "Fan-made, not affiliated with Tangra Mega Rock. Stream, shows and podcasts belong to the station: radiotangra.com",
-        "min" to "min", "clipOf" to "Clip", "lockPlayer" to "Lock-screen player", "lockOn" to "Show the Tangra card on the lock screen while music plays", "allow" to "Allow", "fsiNeeded" to "Android needs your permission to show it on the lock screen", "nowPlayingClip" to "Playing a saved clip",
+        "min" to "min", "clipOf" to "Clip", "lockPlayer" to "Lock-screen player", "podOffline" to "Could not reach radiotangra.com. Check your connection.", "podOld" to "Could not reach radiotangra.com. Showing the list from your last visit.", "retry" to "Try again", "lockOn" to "Show the Tangra card on the lock screen while music plays", "allow" to "Allow", "fsiNeeded" to "Android needs your permission to show it on the lock screen", "nowPlayingClip" to "Playing a saved clip",
     )
     private val bg = mapOf(
         "notice" to "Неофициален фен плейър. Това не е официалното приложение на Тангра Мега Рок.",
@@ -48,7 +48,7 @@ object T {
         "quality" to "Качество на потока", "mp3note" to "Работи навсякъде", "aacnote" to "По-чист звук", "oggnote" to "Без връщане",
         "week" to "Програма за седмицата", "timesIn" to "Часове в", "sofiaTime" to "Час в София", "myTime" to "Моят час",
         "today" to "Днес", "onNow" to "сега",
-        "podSub" to "Записани предавания от radiotangra.com", "loading" to "Зареждане…", "noMp3" to "Не е намерен звук за този епизод",
+        "podSub" to "Записани предавания от radiotangra.com, най-новите първо", "loading" to "Зареждане…", "noMp3" to "Не е намерен звук за този епизод",
         "resumes" to "Продължава оттам, докъдето сте стигнали",
         "playedWhile" to "Пускани, докато слушах", "search" to "Търси изпълнител, песен или предаване",
         "all" to "Всички", "rememberedF" to "Запомнени", "fromStream" to "От потока",
@@ -62,7 +62,7 @@ object T {
         "stop1" to "Натиснете пауза", "stop2" to "Звъни или тече телефонен разговор (продължава след него)",
         "stop3" to "Слушалките се изключат или разкачат",
         "about" to "Направено от фен, не е свързано с Тангра Мега Рок. Потокът, предаванията и подкастите са на радиото: radiotangra.com",
-        "min" to "мин", "clipOf" to "Клип", "lockPlayer" to "Плейър на заключения екран", "lockOn" to "Показвай картата на Тангра на заключения екран, докато свири музика", "allow" to "Разреши", "fsiNeeded" to "Android иска разрешение, за да я показва на заключения екран", "nowPlayingClip" to "Пуснат е запазен клип",
+        "min" to "мин", "clipOf" to "Клип", "lockPlayer" to "Плейър на заключения екран", "podOffline" to "Няма връзка с radiotangra.com. Проверете интернета.", "podOld" to "Няма връзка с radiotangra.com. Показан е списъкът от последното ви посещение.", "retry" to "Опитай пак", "lockOn" to "Показвай картата на Тангра на заключения екран, докато свири музика", "allow" to "Разреши", "fsiNeeded" to "Android иска разрешение, за да я показва на заключения екран", "nowPlayingClip" to "Пуснат е запазен клип",
     )
     val days = mapOf(
         "en" to listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
