@@ -4,4 +4,10 @@
         <item name="android:statusBarColor">#E1251B</item>
         <item name="android:navigationBarColor">#1B0D0E</item>
     </style>
+    <style name="Theme.TangraRock.Lock" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

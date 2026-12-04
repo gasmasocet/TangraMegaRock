@@ -589,6 +589,26 @@ fun SettingsScreen(t: (String) -> String, lang: String, myTime: Boolean, setLang
             }
             Text(t("clipsCount").format(clipFiles.size, clipMb), color = Mute, fontSize = 13.sp)
         }
+        Section(t("lockPlayer")) {
+            var lockOn by remember { mutableStateOf(Hub.prefs.lockPlayer) }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t("lockOn"), color = Ink, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                Switch(lockOn, { lockOn = it; Hub.prefs.lockPlayer = it },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Red))
+            }
+            if (lockOn && Build.VERSION.SDK_INT >= 34) {
+                val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+                if (!nm.canUseFullScreenIntent()) {
+                    Text(t("fsiNeeded"), color = Mute, fontSize = 13.sp)
+                    Pill(t("allow"), true) {
+                        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            Uri.parse("package:" + ctx.packageName)))
+                    }
+                }
+            }
+        }
         Section(t("stopsWhen")) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {

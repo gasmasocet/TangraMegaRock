@@ -1,6 +1,17 @@
 package com.fan.tangrarock
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
+import androidx.core.app.NotificationCompat
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -120,10 +131,55 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_stat_radio) }
         )
-        session = MediaSession.Builder(this, player).setCallback(callback).build()
+        session = MediaSession.Builder(this, blankText(player)).setCallback(callback).build()
         Hub.onModeChanged = { main.post { applyButtons(it) } }
         applyButtons(Hub.state.value.mode)
         watchCalls()
+        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    }
+
+    // ---------- Android's own card: no text, only the picture and buttons ----------
+    private fun strip(m: MediaMetadata): MediaMetadata = m.buildUpon()
+        .setTitle("").setArtist("").setDisplayTitle("").setSubtitle("")
+        .setAlbumTitle("").setAlbumArtist("").setDescription("")
+        .build()
+
+    private fun blankText(p: Player): Player = object : ForwardingPlayer(p) {
+        override fun getMediaMetadata(): MediaMetadata = strip(super.getMediaMetadata())
+        override fun getCurrentMediaItem(): MediaItem? =
+            super.getCurrentMediaItem()?.let { it.buildUpon().setMediaMetadata(strip(it.mediaMetadata)).build() }
+    }
+
+    // ---------- Own lock-screen card ----------
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (Hub.wantPlay && Hub.prefs.lockPlayer) showLockCard()
+        }
+    }
+
+    /** A full-screen notification is how Android lets an app open its own lock-screen view. */
+    private fun showLockCard() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) return
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(LOCK_CHANNEL) == null) {
+            nm.createNotificationChannel(NotificationChannel(LOCK_CHANNEL, T.s(Hub.prefs.lang, "lockPlayer"), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null); enableVibration(false); setShowBadge(false)
+            })
+        }
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, LockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val n = NotificationCompat.Builder(this, LOCK_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_radio)
+            .setContentTitle("Tangra Mega Rock")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setFullScreenIntent(open, true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(10_000)
+            .build()
+        try { nm.notify(LockActivity.LOCK_NOTIFICATION_ID, n) } catch (_: SecurityException) {}
     }
 
     // ---------- Phone calls ----------
@@ -210,6 +266,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(screenOff) } catch (_: Exception) {}
         Hub.saveCurrentPos()
         if (Build.VERSION.SDK_INT >= 31) modeListener?.let { am.removeOnModeChangedListener(it) }
         main.removeCallbacksAndMessages(null)
@@ -220,5 +277,8 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    companion object { const val ACTION_REMEMBER = "com.fan.tangrarock.REMEMBER" }
+    companion object {
+        const val ACTION_REMEMBER = "com.fan.tangrarock.REMEMBER"
+        const val LOCK_CHANNEL = "lock_card"
+    }
 }

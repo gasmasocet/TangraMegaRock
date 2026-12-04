@@ -148,6 +148,9 @@ class Prefs(ctx: Context) {
     var clipMin: Int
         get() = p.getInt("clipMin", 3)
         set(v) = p.edit().putInt("clipMin", v).apply()
+    var lockPlayer: Boolean
+        get() = p.getBoolean("lockPlayer", true)
+        set(v) = p.edit().putBoolean("lockPlayer", v).apply()
     fun pos(url: String) = p.getLong("pos:$url", 0L)
     fun savePos(url: String, ms: Long) = p.edit().putLong("pos:$url", ms).apply()
 }
