@@ -17,7 +17,15 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
+import android.os.Bundle
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.session.MediaSessionService
 
 /**
@@ -109,7 +117,12 @@ class PlaybackService : MediaSessionService() {
         })
 
         Hub.player = player
-        session = MediaSession.Builder(this, player).build()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_stat_radio) }
+        )
+        session = MediaSession.Builder(this, player).setCallback(callback).build()
+        Hub.onModeChanged = { main.post { applyButtons(it) } }
+        applyButtons(Hub.state.value.mode)
         watchCalls()
     }
 
@@ -142,6 +155,53 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // ---------- Lock screen and notification buttons ----------
+    private val rememberCmd = SessionCommand(ACTION_REMEMBER, Bundle.EMPTY)
+
+    private fun applyButtons(mode: Mode) {
+        val s = session ?: return
+        val lang = Hub.prefs.lang
+        val buttons: List<CommandButton> = when (mode) {
+            Mode.LIVE, Mode.REWIND -> listOf(
+                CommandButton.Builder()
+                    .setDisplayName(T.s(lang, "remember"))
+                    .setIconResId(R.drawable.ic_remember)
+                    .setSessionCommand(rememberCmd)
+                    .build()
+            )
+            Mode.PODCAST, Mode.CLIP -> listOf(
+                CommandButton.Builder()
+                    .setDisplayName("-15 s")
+                    .setIconResId(R.drawable.ic_back15)
+                    .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+                    .build(),
+                CommandButton.Builder()
+                    .setDisplayName("+15 s")
+                    .setIconResId(R.drawable.ic_fwd15)
+                    .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
+                    .build()
+            )
+        }
+        s.setCustomLayout(ImmutableList.copyOf(buttons))
+    }
+
+    private val callback = object : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(rememberCmd).build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(cmds)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession, controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand, args: Bundle
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == ACTION_REMEMBER) main.post { Hub.remember() }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: android.content.Intent?) {
@@ -159,4 +219,6 @@ class PlaybackService : MediaSessionService() {
         Hub.ring.clear()
         super.onDestroy()
     }
+
+    companion object { const val ACTION_REMEMBER = "com.fan.tangrarock.REMEMBER" }
 }

@@ -61,11 +61,18 @@ object Hub {
         return ((bps * 60 * min) / (1024 * 1024)).toInt().coerceAtLeast(1)
     }
 
-    fun update(f: (UiState) -> UiState) { state.value = f(state.value) }
+    /** Told when live / rewind / podcast / clip changes, to switch the lock-screen buttons. */
+    var onModeChanged: ((Mode) -> Unit)? = null
+
+    fun update(f: (UiState) -> UiState) {
+        val before = state.value.mode
+        state.value = f(state.value)
+        if (state.value.mode != before) onModeChanged?.invoke(state.value.mode)
+    }
     fun toast(msg: String) { update { it.copy(toast = msg) }; main.postDelayed({ update { it.copy(toast = null) } }, 3500) }
     private fun s(k: String) = T.s(prefs.lang, k)
 
-    private val logo: Uri get() = Uri.parse("android.resource://${app.packageName}/${R.drawable.logo}")
+    private val logo: Uri get() = Uri.parse("android.resource://${app.packageName}/${R.drawable.artwork}")
 
     // ---------- Live ----------
     fun playLive() {
@@ -81,7 +88,7 @@ object Hub {
                 MediaMetadata.Builder()
                     .setTitle(now?.slot?.show ?: "Tangra Mega Rock")
                     .setArtist(now?.slot?.host ?: s("fromSofia"))
-                    .setArtworkUri(logo)
+                    .setAlbumTitle("Tangra Mega Rock").setArtworkUri(logo)
                     .setIsPlayable(true)
                     .build()
             ).build()
@@ -123,7 +130,7 @@ object Hub {
         rewindStartBack = backSec
         recordingWanted = false
         p.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(f)).setMediaId("rewind")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(state.value.title).setArtist(s("rewind")).setArtworkUri(logo).build()).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(state.value.title).setArtist(s("rewind")).setAlbumTitle("Tangra Mega Rock").setArtworkUri(logo).build()).build())
         p.prepare(); wantPlay = true; p.play()
         update { it.copy(mode = Mode.REWIND, behindSec = backSec) }
     }
@@ -171,7 +178,7 @@ object Hub {
         recordingWanted = false
         p.setMediaItem(
             MediaItem.Builder().setUri(url).setMediaId(url)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(s("podcasts")).setArtworkUri(logo).build()).build(),
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(s("podcasts")).setAlbumTitle("Tangra Mega Rock").setArtworkUri(logo).build()).build(),
             prefs.pos(url)
         )
         p.prepare(); wantPlay = true; p.play()
@@ -184,7 +191,7 @@ object Hub {
         saveCurrentPos()
         recordingWanted = false
         p.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(path))).setMediaId("clip")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(e.title.ifEmpty { e.show }).setArtist(s("clipOf")).setArtworkUri(logo).build()).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(e.title.ifEmpty { e.show }).setArtist(s("clipOf")).setAlbumTitle("Tangra Mega Rock").setArtworkUri(logo).build()).build())
         p.prepare(); wantPlay = true; p.play()
         update { it.copy(mode = Mode.CLIP, podcastUrl = null, title = e.title.ifEmpty { e.show }, sub = s("nowPlayingClip")) }
     }
