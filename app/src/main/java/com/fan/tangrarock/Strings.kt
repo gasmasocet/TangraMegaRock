@@ -1,0 +1,73 @@
+package com.fan.tangrarock
+
+/** Interface text in English and Bulgarian. Show names and hosts stay as the station writes them. */
+object T {
+    private val en = mapOf(
+        "notice" to "Unofficial fan player. This is not the official Tangra Mega Rock app.",
+        "live" to "Live", "podcasts" to "Podcasts", "history" to "History", "settings" to "Settings",
+        "fromSofia" to "Live from Sofia", "onAir" to "On air now", "until" to "until", "upNext" to "Up next",
+        "tomorrow" to "tomorrow", "with" to "with",
+        "play" to "Play", "pause" to "Pause", "connecting" to "Connecting…", "reconnecting" to "Connection lost. Reconnecting…",
+        "playing" to "Playing live", "paused" to "Paused", "pausedCall" to "Paused for a phone call",
+        "pausedHeadphones" to "Paused: headphones disconnected",
+        "rewind" to "Rewind", "kept" to "kept", "behind" to "behind live", "atLive" to "At live",
+        "backLive" to "Back to live", "noRewind" to "Rewind works with MP3 and AAC streams",
+        "remember" to "Remember this song", "rememberSub" to "Saves the last %d minutes, the time and the show",
+        "remembered" to "Saved to History", "notEnough" to "Listen a little longer first, so there is audio to save",
+        "quality" to "Stream quality", "mp3note" to "Works everywhere", "aacnote" to "Clearer sound", "oggnote" to "No rewind",
+        "week" to "This week on air", "timesIn" to "Times in", "sofiaTime" to "Sofia time", "myTime" to "My time",
+        "today" to "Today", "onNow" to "on now",
+        "podSub" to "Recorded shows from radiotangra.com", "loading" to "Loading…", "noMp3" to "Could not find the audio for this episode",
+        "resumes" to "Resumes where you stopped",
+        "playedWhile" to "Played while I listened", "search" to "Search artist, song or show",
+        "all" to "All", "rememberedF" to "Remembered", "fromStream" to "From stream",
+        "unknownSong" to "Unknown song", "playClip" to "Play clip", "addNote" to "Note", "delete" to "Delete",
+        "empty" to "Nothing yet. Songs appear here while you listen, if the station sends titles, and when you tap Remember this song.",
+        "noteHint" to "What was it like?", "save" to "Save", "cancel" to "Cancel",
+        "language" to "Language", "showTimesIn" to "Show times in", "yourPhone" to "Your phone",
+        "rewindRec" to "Rewind recording", "rewindNote" to "Uses about %d MB while you listen. Deleted when the app closes.",
+        "clips" to "Saved song clips", "clipLen" to "Clip length", "clipsCount" to "%d clips · %d MB",
+        "stopsWhen" to "Playback stops only when",
+        "stop1" to "You press pause", "stop2" to "A phone call rings or is active (resumes after)",
+        "stop3" to "Headphones are unplugged or disconnected",
+        "about" to "Fan-made, not affiliated with Tangra Mega Rock. Stream, shows and podcasts belong to the station: radiotangra.com",
+        "min" to "min", "clipOf" to "Clip", "nowPlayingClip" to "Playing a saved clip",
+    )
+    private val bg = mapOf(
+        "notice" to "Неофициален фен плейър. Това не е официалното приложение на Тангра Мега Рок.",
+        "live" to "На живо", "podcasts" to "Подкасти", "history" to "История", "settings" to "Настройки",
+        "fromSofia" to "На живо от София", "onAir" to "В ефир сега", "until" to "до", "upNext" to "Следва",
+        "tomorrow" to "утре", "with" to "с",
+        "play" to "Пусни", "pause" to "Пауза", "connecting" to "Свързване…", "reconnecting" to "Връзката прекъсна. Свързване отново…",
+        "playing" to "Слушате на живо", "paused" to "На пауза", "pausedCall" to "Пауза заради телефонно обаждане",
+        "pausedHeadphones" to "Пауза: слушалките са изключени",
+        "rewind" to "Връщане назад", "kept" to "запазени", "behind" to "назад от живо", "atLive" to "На живо",
+        "backLive" to "Обратно на живо", "noRewind" to "Връщането работи с MP3 и AAC",
+        "remember" to "Запомни тази песен", "rememberSub" to "Записва последните %d минути, часа и предаването",
+        "remembered" to "Запазено в История", "notEnough" to "Послушайте още малко, за да има какво да се запише",
+        "quality" to "Качество на потока", "mp3note" to "Работи навсякъде", "aacnote" to "По-чист звук", "oggnote" to "Без връщане",
+        "week" to "Програма за седмицата", "timesIn" to "Часове в", "sofiaTime" to "Час в София", "myTime" to "Моят час",
+        "today" to "Днес", "onNow" to "сега",
+        "podSub" to "Записани предавания от radiotangra.com", "loading" to "Зареждане…", "noMp3" to "Не е намерен звук за този епизод",
+        "resumes" to "Продължава оттам, докъдето сте стигнали",
+        "playedWhile" to "Пускани, докато слушах", "search" to "Търси изпълнител, песен или предаване",
+        "all" to "Всички", "rememberedF" to "Запомнени", "fromStream" to "От потока",
+        "unknownSong" to "Неизвестна песен", "playClip" to "Пусни клипа", "addNote" to "Бележка", "delete" to "Изтрий",
+        "empty" to "Още няма нищо. Песните се появяват тук, докато слушате, ако радиото изпраща заглавия, и когато натиснете Запомни тази песен.",
+        "noteHint" to "Каква беше?", "save" to "Запази", "cancel" to "Отказ",
+        "language" to "Език", "showTimesIn" to "Показвай часовете в", "yourPhone" to "Вашият телефон",
+        "rewindRec" to "Запис за връщане", "rewindNote" to "Заема около %d MB, докато слушате. Изтрива се при затваряне.",
+        "clips" to "Запазени клипове", "clipLen" to "Дължина на клипа", "clipsCount" to "%d клипа · %d MB",
+        "stopsWhen" to "Спира само когато",
+        "stop1" to "Натиснете пауза", "stop2" to "Звъни или тече телефонен разговор (продължава след него)",
+        "stop3" to "Слушалките се изключат или разкачат",
+        "about" to "Направено от фен, не е свързано с Тангра Мега Рок. Потокът, предаванията и подкастите са на радиото: radiotangra.com",
+        "min" to "мин", "clipOf" to "Клип", "nowPlayingClip" to "Пуснат е запазен клип",
+    )
+    val days = mapOf(
+        "en" to listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+        "bg" to listOf("Пон", "Вто", "Сря", "Чет", "Пет", "Съб", "Нед"),
+    )
+
+    fun s(lang: String, key: String): String = (if (lang == "bg") bg[key] else en[key]) ?: en[key] ?: key
+}

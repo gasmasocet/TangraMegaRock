@@ -1,0 +1,605 @@
+package com.fan.tangrarock
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+// Colours from the mockup
+val Bg = Color(0xFF140A0C)
+val Card = Color(0xFF21100F)
+val Line = Color(0xFF3A2220)
+val Ink = Color(0xFFF3EBE4)
+val Mute = Color(0xFFB5A39D)
+val Red = Color(0xFFE1251B)
+val Wine = Color(0xFF2A0B0D)
+
+class MainActivity : ComponentActivity() {
+    private var controller: MediaController? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Hub.init(this)
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        setContent { App() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Connecting a controller starts the playback service.
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val f = MediaController.Builder(this, token).buildAsync()
+        f.addListener({ controller = try { f.get() } catch (e: Exception) { null } }, ContextCompat.getMainExecutor(this))
+    }
+
+    override fun onStop() {
+        controller?.release(); controller = null
+        super.onStop()
+    }
+}
+
+// ---------------- App shell ----------------
+@Composable
+fun App() {
+    var lang by remember { mutableStateOf(Hub.prefs.lang) }
+    var myTime by remember { mutableStateOf(Hub.prefs.myTime) }
+    var tab by remember { mutableIntStateOf(0) }
+    val st by Hub.state.collectAsState()
+    val t: (String) -> String = { T.s(lang, it) }
+
+    LaunchedEffect(Unit) { while (true) { Hub.tick(); delay(500) } }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Bg, surface = Bg, onSurface = Ink)) {
+        Scaffold(
+            containerColor = Bg,
+            topBar = {
+                Text(
+                    t("notice"),
+                    Modifier.fillMaxWidth().background(Red).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+                )
+            },
+            bottomBar = {
+                Column {
+                    if (tab != 0 && st.mode != Mode.LIVE && st.mode != Mode.REWIND) MiniBar(st, t)
+                    NavigationBar(containerColor = Color(0xFF1B0D0E)) {
+                        listOf("live", "podcasts", "history", "settings").forEachIndexed { i, k ->
+                            NavigationBarItem(
+                                selected = tab == i, onClick = { tab = i },
+                                icon = { TabIcon(i, if (tab == i) Red else Mute) },
+                                label = { Text(t(k), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedTextColor = Red, unselectedTextColor = Mute, indicatorColor = Color(0x33E1251B)
+                                )
+                            )
+                        }
+                    }
+                }
+            },
+            snackbarHost = {
+                st.toast?.let { msg ->
+                    Snackbar(Modifier.padding(12.dp), containerColor = Ink, contentColor = Wine) { Text(msg) }
+                }
+            }
+        ) { pad ->
+            Box(Modifier.padding(pad).fillMaxSize()) {
+                when (tab) {
+                    0 -> LiveScreen(st, t, lang, myTime) { myTime = it; Hub.prefs.myTime = it }
+                    1 -> PodcastScreen(st, t)
+                    2 -> HistoryScreen(st, t, myTime)
+                    else -> SettingsScreen(t, lang, myTime, { lang = it; Hub.prefs.lang = it }, { myTime = it; Hub.prefs.myTime = it })
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Small parts ----------------
+@Composable
+fun PlayPauseIcon(playing: Boolean, color: Color, size: Int) {
+    Canvas(Modifier.size(size.dp)) {
+        val w = this.size.width; val h = this.size.height
+        if (playing) {
+            drawRect(color, Offset(w * 0.22f, h * 0.18f), Size(w * 0.18f, h * 0.64f))
+            drawRect(color, Offset(w * 0.60f, h * 0.18f), Size(w * 0.18f, h * 0.64f))
+        } else {
+            val p = Path().apply { moveTo(w * 0.28f, h * 0.16f); lineTo(w * 0.86f, h * 0.5f); lineTo(w * 0.28f, h * 0.84f); close() }
+            drawPath(p, color)
+        }
+    }
+}
+
+@Composable
+fun TabIcon(i: Int, c: Color) {
+    Canvas(Modifier.size(24.dp)) {
+        val w = size.width
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.09f)
+        when (i) {
+            0 -> { drawCircle(c, w * 0.1f); drawCircle(c, w * 0.3f, style = stroke); drawCircle(c, w * 0.46f, style = stroke) }
+            1 -> { drawRoundRect(c, Offset(w * 0.36f, w * 0.06f), Size(w * 0.28f, w * 0.52f), androidx.compose.ui.geometry.CornerRadius(w * 0.14f)); drawLine(c, Offset(w * 0.5f, w * 0.72f), Offset(w * 0.5f, w * 0.94f), w * 0.09f); drawArc(c, 0f, 180f, false, Offset(w * 0.18f, w * 0.18f), Size(w * 0.64f, w * 0.56f), style = stroke) }
+            2 -> { drawCircle(c, w * 0.14f, Offset(w * 0.28f, w * 0.76f)); drawCircle(c, w * 0.14f, Offset(w * 0.76f, w * 0.66f)); drawLine(c, Offset(w * 0.4f, w * 0.76f), Offset(w * 0.4f, w * 0.18f), w * 0.09f); drawLine(c, Offset(w * 0.88f, w * 0.66f), Offset(w * 0.88f, w * 0.08f), w * 0.09f); drawLine(c, Offset(w * 0.4f, w * 0.18f), Offset(w * 0.88f, w * 0.08f), w * 0.09f) }
+            else -> { drawCircle(c, w * 0.16f, style = stroke); for (k in 0 until 8) { val a = Math.toRadians(k * 45.0); drawLine(c, Offset(w / 2 + (w * 0.28f * Math.cos(a)).toFloat(), w / 2 + (w * 0.28f * Math.sin(a)).toFloat()), Offset(w / 2 + (w * 0.44f * Math.cos(a)).toFloat(), w / 2 + (w * 0.44f * Math.sin(a)).toFloat()), w * 0.1f) } }
+        }
+    }
+}
+
+@Composable
+fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (on) Red else Color.Transparent)
+            .border(2.dp, if (on) Red else Color(0x4DFFFFFF), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (on) Color.White else Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center) }
+}
+
+@Composable
+fun H1(s: String) = Text(s, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 32.sp)
+
+@Composable
+fun Label(s: String) = Text(s, color = Mute, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+fun mmss(sec: Long): String {
+    val s = sec.coerceAtLeast(0)
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}
+
+fun zone(myTime: Boolean): ZoneId = if (myTime) ZoneId.systemDefault() else SOFIA
+val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+// ---------------- Live ----------------
+@Composable
+fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (Boolean) -> Unit) {
+    var minute by remember { mutableLongStateOf(System.currentTimeMillis() / 60000) }
+    LaunchedEffect(Unit) { while (true) { delay(15000); minute = System.currentTimeMillis() / 60000 } }
+    val (now, next) = remember(minute) { nowAndNext() }
+    val z = zone(myTime)
+    var quality by remember { mutableStateOf(Hub.prefs.quality) }
+    val liveish = st.mode == Mode.LIVE || st.mode == Mode.REWIND
+    val playing = liveish && (st.playing || (Hub.wantPlay && st.buffering))
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.radialGradient(listOf(Color(0xFF5A1414), Wine, Bg), center = Offset(540f, 0f), radius = 1400f))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tangra Mega Rock", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                    Text(t("fromSofia"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                }
+                Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(if (playing) Red else Color(0xFF8A7470)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (st.mode == Mode.REWIND) "−" + mmss(st.behindSec.toLong()) else t("live"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Image(
+                painterResource(R.drawable.logo), "Tangra Mega Rock logo",
+                Modifier.size(200.dp).shadow(28.dp, CircleShape, ambientColor = Red, spotColor = Red).clip(CircleShape)
+            )
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    now?.let { "${t("onAir")} · ${t("until")} ${it.end.withZoneSameInstant(z).format(HM)}" } ?: t("onAir"),
+                    color = Color(0xFFC9B3AC), fontSize = 13.sp
+                )
+                Text(now?.slot?.show ?: "Tangra Mega Rock", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(now?.slot?.host ?: "", color = Color(0xFFD8C6BF), fontSize = 15.sp)
+            }
+
+            Box(
+                Modifier.size(84.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(Red)
+                    .clickable { if (!liveish) Hub.playLive() else Hub.toggle() },
+                contentAlignment = Alignment.Center
+            ) { if (Hub.wantPlay && st.buffering && liveish) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp)) else PlayPauseIcon(playing, Color.White, 36) }
+
+            Text(
+                when {
+                    st.reconnecting -> t("reconnecting")
+                    st.pausedWhy == Why.CALL -> t("pausedCall")
+                    st.pausedWhy == Why.HEADPHONES -> t("pausedHeadphones")
+                    playing -> t("playing")
+                    Hub.wantPlay && st.buffering -> t("connecting")
+                    else -> t("paused")
+                }, color = Color(0xFFD8C6BF), fontSize = 15.sp
+            )
+
+            // Rewind
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x33000000)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val canRec = streamById(quality).canRecord
+                val maxBack = st.availableSec.toFloat().coerceAtLeast(1f)
+                var drag by remember { mutableStateOf<Float?>(null) }
+                val back = drag ?: st.behindSec.toFloat()
+                Row(Modifier.fillMaxWidth()) {
+                    Text("${t("rewind")} · ${Hub.prefs.rewindMin} ${t("min")} ${t("kept")}", color = Color(0xFFC9B3AC), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(if (back < 5) t("atLive") else "${mmss(back.toLong())} ${t("behind")}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                if (!canRec) Text(t("noRewind"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                else {
+                    Slider(
+                        value = (maxBack - back).coerceIn(0f, maxBack), valueRange = 0f..maxBack,
+                        onValueChange = { drag = maxBack - it },
+                        onValueChangeFinished = { drag?.let { Hub.rewindTo(it.toInt()) }; drag = null },
+                        enabled = liveish && st.availableSec > 10,
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Red, inactiveTrackColor = Color(0x33FFFFFF))
+                    )
+                    Row(Modifier.fillMaxWidth()) {
+                        Text("−" + mmss(st.availableSec.toLong()), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        if (st.mode == Mode.REWIND)
+                            Pill(t("backLive"), false) { Hub.backToLive() }
+                        else Text(t("live"), color = Color(0xFFC9B3AC), fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Button(
+                onClick = { Hub.remember() }, enabled = liveish,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Wine)
+            ) { Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            Text(t("rememberSub").format(Hub.prefs.clipMin), color = Color(0xFFC9B3AC), fontSize = 12.sp)
+
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("quality"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    STREAMS.forEach { s ->
+                        Pill("${s.label}\n${t(s.id + "note")}", quality == s.id, Modifier.weight(1f)) { quality = s.id; Hub.setQuality(s.id) }
+                    }
+                }
+            }
+        }
+
+        // Up next
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Label(t("upNext"))
+            next?.let { n ->
+                val nz = n.start.withZoneSameInstant(z)
+                val isTomorrow = nz.toLocalDate() != ZonedDateTime.now(z).toLocalDate()
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(n.slot.show, color = Ink, fontWeight = FontWeight.Bold)
+                        Text(n.slot.host, color = Mute, fontSize = 14.sp)
+                    }
+                    Text((if (isTomorrow) t("tomorrow") + " " else "") + nz.format(HM), color = Red, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Schedule(t, lang, myTime, setMyTime, now)
+        Text(t("about"), color = Color(0xFF8F7C77), fontSize = 12.sp, modifier = Modifier.padding(20.dp))
+    }
+}
+
+@Composable
+fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (Boolean) -> Unit, now: Airing?) {
+    val z = zone(myTime)
+    val today = ZonedDateTime.now(z).dayOfWeek.value - 1
+    var day by remember { mutableIntStateOf(today) }
+    val all = remember(myTime) { weekAirings() }
+    // Group by the day the show starts in the chosen time zone.
+    val shows = all.filter { it.start.withZoneSameInstant(z).dayOfWeek.value - 1 == day }
+        .sortedBy { it.start.withZoneSameInstant(z).toLocalTime() }
+        .distinctBy { it.start.withZoneSameInstant(z).toLocalTime() }
+
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        H1(t("week"))
+        val zn = z.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        Text("${t("timesIn")} ${if (myTime) zn else "Sofia"}", color = Mute, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(t("sofiaTime"), !myTime, Modifier.weight(1f)) { setMyTime(false) }
+            Pill(t("myTime"), myTime, Modifier.weight(1f)) { setMyTime(true) }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            T.days[lang]!!.forEachIndexed { i, d ->
+                Pill(if (i == today) t("today") else d, day == i) { day = i }
+            }
+        }
+        shows.forEach { a ->
+            val on = now != null && a.start == now.start
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) Color(0x22E1251B) else Color.Transparent)
+                    .padding(vertical = 10.dp, horizontal = 8.dp)
+            ) {
+                Text("${a.start.withZoneSameInstant(z).format(HM)}–${a.end.withZoneSameInstant(z).format(HM)}",
+                    color = if (on) Color(0xFFFF5A4F) else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp))
+                Column {
+                    Text(a.slot.show + if (on) " · ${t("onNow")}" else "", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(a.slot.host, color = Mute, fontSize = 14.sp)
+                }
+            }
+            HorizontalDivider(color = Line)
+        }
+    }
+}
+
+// ---------------- Podcast / clip mini player ----------------
+@Composable
+fun MiniBar(st: UiState, t: (String) -> String) {
+    val playing = st.playing || (Hub.wantPlay && st.buffering)
+    Column(Modifier.fillMaxWidth().background(Wine).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(40.dp).clip(CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(st.title, color = Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(st.sub, color = Color(0xFFC9B3AC), fontSize = 13.sp)
+            }
+        }
+        var drag by remember { mutableStateOf<Float?>(null) }
+        val dur = st.durMs.toFloat().coerceAtLeast(1f)
+        Slider(
+            value = (drag ?: st.posMs.toFloat()).coerceIn(0f, dur), valueRange = 0f..dur,
+            onValueChange = { drag = it }, onValueChangeFinished = { drag?.let { Hub.seekTo(it.toLong()) }; drag = null },
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Red, inactiveTrackColor = Color(0x33FFFFFF)),
+            modifier = Modifier.height(28.dp)
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(mmss(st.posMs / 1000), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (st.mode == Mode.PODCAST) Text(t("resumes"), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
+            Text(mmss(st.durMs / 1000), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Pill("−5 m", false, Modifier.width(62.dp)) { Hub.seekBy(-300_000) }
+            Pill("−15 s", false, Modifier.width(62.dp)) { Hub.seekBy(-15_000) }
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Red).clickable { Hub.toggle() }, contentAlignment = Alignment.Center) {
+                PlayPauseIcon(playing, Color.White, 24)
+            }
+            Pill("+15 s", false, Modifier.width(62.dp)) { Hub.seekBy(15_000) }
+            Pill("+5 m", false, Modifier.width(62.dp)) { Hub.seekBy(300_000) }
+        }
+    }
+}
+
+// ---------------- Podcasts ----------------
+@Composable
+fun PodcastScreen(st: UiState, t: (String) -> String) {
+    var eps by remember { mutableStateOf(FALLBACK_EPISODES) }
+    var loading by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { eps = withContext(Dispatchers.IO) { fetchEpisodes() } }
+    val scope = rememberCoroutineScope()
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
+        item {
+            H1(t("podcasts"))
+            Text(t("podSub"), color = Mute, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        }
+        items(eps, key = { it.page }) { ep ->
+            val current = st.mode == Mode.PODCAST && st.podcastUrl != null && st.podcastUrl == ep.mp3
+            val playing = current && (st.playing || (Hub.wantPlay && st.buffering))
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    if (current) Hub.toggle() else {
+                        loading = ep.page
+                        scope.launch {
+                            val url = withContext(Dispatchers.IO) { resolveMp3(ep) }
+                            loading = null
+                            if (url == null) Hub.toast(t("noMp3")) else Hub.playPodcast(url, ep.title)
+                        }
+                    }
+                }.padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(if (current) Red else Color.Transparent)
+                        .border(1.dp, if (current) Red else Color(0x4DFFFFFF), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (loading == ep.page) CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    else PlayPauseIcon(playing, if (current) Color.White else Ink, 18)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(ep.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                if (ep.date.isNotEmpty()) Text(ep.date, color = Mute, fontSize = 13.sp)
+            }
+            HorizontalDivider(color = Line)
+        }
+    }
+}
+
+// ---------------- History ----------------
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HistoryScreen(st: UiState, t: (String) -> String, myTime: Boolean) {
+    var q by remember { mutableStateOf("") }
+    var filter by remember { mutableIntStateOf(0) }
+    var noteFor by remember { mutableStateOf<Entry?>(null) }
+    var rev by remember { mutableIntStateOf(0) }
+    val list = remember(st.historyRev, rev) { Hub.history.all() }
+    val z = zone(myTime)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val shown = list.filter {
+        (filter == 0 || (filter == 1) == it.remembered) &&
+            (q.isBlank() || listOf(it.title, it.show, it.host, it.note).any { f -> f.contains(q, true) })
+    }
+    val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            H1(t("playedWhile"))
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                q, { q = it }, Modifier.fillMaxWidth(), label = { Text(t("search")) }, singleLine = true,
+                keyboardOptions = KeyboardOptions.Default
+            )
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("all", "rememberedF", "fromStream").forEachIndexed { i, k -> Pill(t(k), filter == i) { filter = i } }
+            }
+            if (shown.isEmpty()) Text(t("empty"), color = Mute, modifier = Modifier.padding(top = 20.dp))
+        }
+        var lastDay = ""
+        shown.forEach { e ->
+            val at = Instant.ofEpochMilli(e.time).atZone(z)
+            val d = at.format(dayFmt)
+            if (d != lastDay) {
+                lastDay = d
+                item(key = "d$d") { Label(d) }
+            }
+            item(key = "${e.time}${e.title}") {
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(at.format(HM), color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (e.remembered) {
+                                Text(t("rememberedF"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Red).padding(horizontal = 8.dp, vertical = 2.dp))
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(e.title.ifEmpty { t("unknownSong") }, color = Ink, fontWeight = FontWeight.Bold)
+                        }
+                        Text(listOf(e.show, e.host).filter { it.isNotEmpty() }.joinToString(" · "), color = Mute, fontSize = 13.sp)
+                        if (e.note.isNotEmpty()) Text("“${e.note}”", color = Ink, fontSize = 14.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (e.clip != null && File(e.clip).exists()) Pill(t("playClip"), true) { Hub.playClip(e) }
+                            if (e.title.isNotEmpty()) {
+                                Pill("YouTube", false) { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(e.title)))) }
+                                Pill("Spotify", false) { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(e.title)))) }
+                            }
+                            Pill(t("addNote"), false) { noteFor = e }
+                            Pill(t("delete"), false) { Hub.history.remove(e); rev++ }
+                        }
+                    }
+                }
+                HorizontalDivider(color = Line)
+            }
+        }
+    }
+
+    noteFor?.let { e ->
+        var text by remember(e) { mutableStateOf(e.note) }
+        AlertDialog(
+            onDismissRequest = { noteFor = null },
+            title = { Text(t("addNote")) },
+            text = { OutlinedTextField(text, { text = it }, placeholder = { Text(t("noteHint")) }) },
+            confirmButton = { TextButton({ Hub.history.update(e, e.copy(note = text.trim())); noteFor = null; rev++ }) { Text(t("save")) } },
+            dismissButton = { TextButton({ noteFor = null }) { Text(t("cancel")) } },
+            containerColor = Card, titleContentColor = Ink, textContentColor = Ink
+        )
+    }
+}
+
+// ---------------- Settings ----------------
+@Composable
+fun SettingsScreen(t: (String) -> String, lang: String, myTime: Boolean, setLang: (String) -> Unit, setMyTime: (Boolean) -> Unit) {
+    var quality by remember { mutableStateOf(Hub.prefs.quality) }
+    var rewind by remember { mutableIntStateOf(Hub.prefs.rewindMin) }
+    var clip by remember { mutableIntStateOf(Hub.prefs.clipMin) }
+    val clipsDir = File(Hub.app.filesDir, "clips")
+    val clipFiles = clipsDir.listFiles()?.toList().orEmpty()
+    val clipMb = (clipFiles.sumOf { it.length() } / (1024 * 1024)).toInt()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        H1(t("settings"))
+        Section(t("language")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Български", lang == "bg", Modifier.weight(1f)) { setLang("bg") }
+                Pill("English", lang == "en", Modifier.weight(1f)) { setLang("en") }
+            }
+        }
+        Section(t("showTimesIn")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(t("sofiaTime"), !myTime, Modifier.weight(1f)) { setMyTime(false) }
+                Pill(t("myTime"), myTime, Modifier.weight(1f)) { setMyTime(true) }
+            }
+            val mine = ZoneId.systemDefault()
+            val diffH = (ZonedDateTime.now(mine).offset.totalSeconds - ZonedDateTime.now(SOFIA).offset.totalSeconds) / 3600.0
+            Text("${t("yourPhone")}: ${mine.id} (${if (diffH >= 0) "+" else ""}${"%.1f".format(diffH).removeSuffix(".0").removeSuffix(",0")} h vs Sofia)", color = Mute, fontSize = 13.sp)
+        }
+        Section(t("quality")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                STREAMS.forEach { s -> Pill(s.label, quality == s.id, Modifier.weight(1f)) { quality = s.id; Hub.setQuality(s.id) } }
+            }
+        }
+        Section(t("rewindRec")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 20, 30).forEach { m -> Pill("$m ${t("min")}", rewind == m, Modifier.weight(1f)) { rewind = m; Hub.setRewindMin(m) } }
+            }
+            Text(t("rewindNote").format(Hub.mbFor(rewind)), color = Mute, fontSize = 13.sp)
+        }
+        Section(t("clips")) {
+            Text(t("clipLen"), color = Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 2, 3, 5).forEach { m -> Pill("$m ${t("min")}", clip == m, Modifier.weight(1f)) { clip = m; Hub.prefs.clipMin = m } }
+            }
+            Text(t("clipsCount").format(clipFiles.size, clipMb), color = Mute, fontSize = 13.sp)
+        }
+        Section(t("stopsWhen")) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("stop1", "stop2", "stop3").forEach { Text("• " + t(it), color = Ink) }
+            }
+        }
+        Text(t("about"), color = Color(0xFF8F7C77), fontSize = 12.sp)
+    }
+}
+
+@Composable
+fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Label(title); content() }
+}
