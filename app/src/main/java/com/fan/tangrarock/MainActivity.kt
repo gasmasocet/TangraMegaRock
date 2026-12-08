@@ -257,7 +257,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                         // faint yellow glow that falls off fast (exponentially) into black
                         val r0 = size.minDimension / 2
                         for (k in 1..14) {
-                            drawCircle(Accent.copy(alpha = 0.42f * Math.pow(0.68, k.toDouble()).toFloat()),
+                            drawCircle(Accent.copy(alpha = (1.68f * Math.pow(0.68, k.toDouble()).toFloat()).coerceAtMost(1f)),
                                 radius = r0 + k * 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
                         }
                     }
