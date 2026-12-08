@@ -252,7 +252,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
 
             Image(
                 painterResource(R.drawable.logo), "Tangra Mega Rock logo",
-                Modifier.size(200.dp)
+                Modifier.size(230.dp)
                     .drawBehind {
                         // faint yellow glow that falls off fast (exponentially) into black
                         val r0 = size.minDimension / 2
