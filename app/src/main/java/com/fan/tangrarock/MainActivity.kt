@@ -269,8 +269,8 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                     pulse = smooth
                 }
             }
-            // Glow: brightness only (±1/3 of the earlier swing), never scaled. Logo: a few percent closer on beats.
-            val glowK = 1f + 0.083f * pulse
+            // Glow: brightness only (±25%), never scaled. Logo: a few percent closer on beats.
+            val glowK = 1f + 0.25f * pulse
             val zoom = 1f + 0.04f * pulse.coerceAtLeast(0f)
             Box(
                 Modifier.size(230.dp)
@@ -298,7 +298,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
             ) {
                 Image(
                     painterResource(R.drawable.logo), "Tangra Mega Rock logo",
-                    Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(CircleShape),
+                    Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },
                     colorFilter = LogoContrast
                 )
             }
