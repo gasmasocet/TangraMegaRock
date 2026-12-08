@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -54,6 +55,13 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+
+/** +10% contrast for the logo on the start screen. */
+val LogoContrast = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+    1.1f, 0f, 0f, 0f, -12.75f,
+    0f, 1.1f, 0f, 0f, -12.75f,
+    0f, 0f, 1.1f, 0f, -12.75f,
+    0f, 0f, 0f, 1f, 0f)))
 
 // Colours from the mockup
 val Bg = Color(0xFF12100B)
@@ -224,7 +232,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
             Modifier.fillMaxWidth()
-                .background(Brush.radialGradient(listOf(Color(0xFF4A3A10), Wine, Bg), center = Offset(540f, 0f), radius = 1400f))
+                .background(Color(0xFF080705))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -244,7 +252,17 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
 
             Image(
                 painterResource(R.drawable.logo), "Tangra Mega Rock logo",
-                Modifier.size(200.dp).shadow(28.dp, CircleShape, ambientColor = Accent, spotColor = Accent).clip(CircleShape)
+                Modifier.size(200.dp)
+                    .drawBehind {
+                        // faint yellow glow that falls off fast (exponentially) into black
+                        val r0 = size.minDimension / 2
+                        for (k in 1..14) {
+                            drawCircle(Accent.copy(alpha = 0.22f * Math.pow(0.68, k.toDouble()).toFloat()),
+                                radius = r0 + k * 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
+                        }
+                    }
+                    .clip(CircleShape),
+                colorFilter = LogoContrast
             )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -297,19 +315,24 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                     )
                     Row(Modifier.fillMaxWidth()) {
                         Text("−" + mmss(st.availableSec.toLong()), color = Soft, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        if (st.mode == Mode.REWIND)
-                            Pill(t("backLive"), false) { Hub.backToLive() }
-                        else Text(t("live"), color = Soft, fontSize = 12.sp)
+                        Text(t("live"), color = Soft, fontSize = 12.sp)
                     }
                 }
+                // Remember this song (small) and Back to live on one line
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = { Hub.remember() }, enabled = liveish,
+                        modifier = Modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(99.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Wine)
+                    ) {
+                        NoteIcon(Wine, 18.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    if (st.mode == Mode.REWIND) Pill(t("backLive"), false) { Hub.backToLive() }
+                }
             }
-
-            Button(
-                onClick = { Hub.remember() }, enabled = liveish,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Wine)
-            ) { Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            Text(t("rememberSub").format(Hub.prefs.clipMin), color = Soft, fontSize = 12.sp)
 
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("quality"), color = Soft, fontSize = 13.sp)

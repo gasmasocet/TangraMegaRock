@@ -186,7 +186,7 @@ fun PlayIcon(playing: Boolean, c: Color) = Canvas(Modifier.size(24.dp)) {
 }
 
 @Composable
-fun NoteIcon(c: Color) = Canvas(Modifier.size(24.dp)) {
+fun NoteIcon(c: Color, size: Dp = 24.dp) = Canvas(Modifier.size(size)) {
     val w = size.width
     drawLine(c, Offset(w * 0.36f, w * 0.78f), Offset(w * 0.36f, w * 0.2f), w * 0.1f)
     drawLine(c, Offset(w * 0.86f, w * 0.68f), Offset(w * 0.86f, w * 0.1f), w * 0.1f)
