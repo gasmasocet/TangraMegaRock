@@ -29,12 +29,6 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk TangraMegaRock.apk
 
-      - name: Remember the release this build replaces
-        id: prev
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "tag=$(gh release view --repo ${{ github.repository }} --json tagName -q .tagName 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
-
       - name: Publish the APK as a release (download it on your phone)
         uses: softprops/action-gh-release@v2
         with:
@@ -44,8 +38,10 @@ jobs:
           files: TangraMegaRock.apk
           make_latest: true
 
-      - name: Remove the release it replaces
-        if: steps.prev.outputs.tag != ''
+      - name: Remove all older releases (only the newest build stays)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release delete "${{ steps.prev.outputs.tag }}" --repo ${{ github.repository }} --yes --cleanup-tag
+        run: |
+          gh release list --repo ${{ github.repository }} --limit 100 --json tagName -q '.[].tagName' |
+            grep -vx "build-${{ github.run_number }}" |
+            while read -r tag; do gh release delete "$tag" --repo ${{ github.repository }} --yes --cleanup-tag; done
