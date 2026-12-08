@@ -3,6 +3,8 @@ name: Build APK
 on:
   push:
     branches: [ main, master ]
+    # Text and picture changes don't need a new app build.
+    paths-ignore: [ 'README.md', 'screenshots/**', 'LICENSE' ]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +29,12 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk TangraMegaRock.apk
 
+      - name: Remember the release this build replaces
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view --repo ${{ github.repository }} --json tagName -q .tagName 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
       - name: Publish the APK as a release (download it on your phone)
         uses: softprops/action-gh-release@v2
         with:
@@ -35,3 +43,9 @@ jobs:
           body: Open this page on your Android phone and tap TangraMegaRock.apk to install.
           files: TangraMegaRock.apk
           make_latest: true
+
+      - name: Remove the release it replaces
+        if: steps.prev.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "${{ steps.prev.outputs.tag }}" --repo ${{ github.repository }} --yes --cleanup-tag
