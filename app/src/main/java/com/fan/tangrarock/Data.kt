@@ -71,7 +71,8 @@ private fun parseSchedule(lines: List<String>): List<Airing> {
     var i = 0
     while (i < lines.size) {
         val l = lines[i]
-        headerDate(l)?.let { date = it; i++; continue }
+        val hd = headerDate(l)
+        if (hd != null) { date = hd; i++; continue }
         val m = TIME_RANGE.find(l)
         val d = date
         if (m != null && d != null) {
