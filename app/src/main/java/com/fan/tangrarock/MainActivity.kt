@@ -125,8 +125,8 @@ fun App() {
             topBar = {
                 Text(
                     t("notice"),
-                    Modifier.fillMaxWidth().background(Accent).statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
-                    color = OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             },
@@ -269,10 +269,10 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                     pulse = smooth
                 }
             }
-            val glowK = 1f + 0.25f * pulse
+            // Glow: brightness only (±1/3 of the earlier swing), never scaled. Logo: a few percent closer on beats.
+            val glowK = 1f + 0.083f * pulse
             val zoom = 1f + 0.04f * pulse.coerceAtLeast(0f)
-            Image(
-                painterResource(R.drawable.logo), "Tangra Mega Rock logo",
+            Box(
                 Modifier.size(230.dp)
                     .pointerInput(lang) {
                         // Hold the logo for 1.5 seconds to open radiotangra.com
@@ -287,18 +287,21 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                             }
                         }
                     }
-                    .graphicsLayer { scaleX = zoom; scaleY = zoom }
                     .drawBehind {
-                        // faint yellow glow that falls off fast (exponentially) into black
+                        // yellow glow that falls off fast (exponentially) into black; fixed size
                         val r0 = size.minDimension / 2
                         for (k in 1..14) {
                             drawCircle(Accent.copy(alpha = (glowK * 1.26f * Math.pow(0.82, k.toDouble()).toFloat()).coerceIn(0f, 1f)),
                                 radius = r0 + k * 4.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(4.4.dp.toPx()))
                         }
                     }
-                    .clip(CircleShape),
-                colorFilter = LogoContrast
-            )
+            ) {
+                Image(
+                    painterResource(R.drawable.logo), "Tangra Mega Rock logo",
+                    Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(CircleShape),
+                    colorFilter = LogoContrast
+                )
+            }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -366,7 +369,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                         Spacer(Modifier.width(6.dp))
                         Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
-                    if (st.mode == Mode.REWIND) Pill(t("backLive"), false) { Hub.backToLive() }
+                    Pill(t("backLive"), false) { if (st.mode == Mode.REWIND || !Hub.wantPlay) Hub.backToLive() }
                 }
             }
 
@@ -502,7 +505,7 @@ fun PodcastScreen(st: UiState, t: (String) -> String, lang: String) {
     var loading by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(lang, reload) {
         fetching = true
-        val r = withContext(Dispatchers.IO) { fetchEpisodes(ctx, lang) }
+        val r = withContext(Dispatchers.IO) { episodes(ctx, lang, force = reload > 0) }
         eps = r.items; offline = r.offline; fetching = false
     }
     val scope = rememberCoroutineScope()

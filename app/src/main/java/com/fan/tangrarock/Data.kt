@@ -248,6 +248,30 @@ fun fetchEpisodes(ctx: Context, lang: String): EpisodeList {
     } catch (_: Exception) { EpisodeList(emptyList(), true) }
 }
 
+/** The podcast list kept in memory while the app runs. */
+private object PodList { @Volatile var lang = ""; @Volatile var list: EpisodeList? = null }
+
+/**
+ * The podcast list for [lang]. Reads the website only on first start or a language change,
+ * and at most once a day; otherwise uses the saved copy. [force] is the "Try again" button.
+ * Call off the main thread.
+ */
+fun episodes(ctx: Context, lang: String, force: Boolean = false): EpisodeList {
+    val file = cacheFile(ctx, lang)
+    val fresh = file.exists() && System.currentTimeMillis() - file.lastModified() < 24 * 3600_000L
+    if (!force && fresh) {
+        PodList.list?.takeIf { PodList.lang == lang }?.let { return it }
+        try {
+            val a = JSONArray(file.readText())
+            val l = EpisodeList((0 until a.length()).map { a.getJSONObject(it).let { o -> Episode(o.getString("t"), o.getString("p"), o.optString("d")) } }, false)
+            if (l.items.isNotEmpty()) { PodList.lang = lang; PodList.list = l; return l }
+        } catch (_: Exception) {}
+    }
+    val l = fetchEpisodes(ctx, lang)
+    PodList.lang = lang; PodList.list = l
+    return l
+}
+
 /** Finds the current MP3 link on an episode page, fresh each time it is played. Call off the main thread. */
 fun resolveMp3(ep: Episode): String? = try {
     val html = httpGet(ep.page).replace("\\/", "/")

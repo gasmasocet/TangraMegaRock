@@ -1,7 +1,7 @@
 <resources>
     <style name="Theme.TangraRock" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#12100B</item>
-        <item name="android:statusBarColor">#F5B800</item>
+        <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#19160F</item>
     </style>
     <style name="Theme.TangraRock.Lock" parent="android:Theme.Material.NoActionBar">
