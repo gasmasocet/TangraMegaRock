@@ -257,8 +257,8 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                         // faint yellow glow that falls off fast (exponentially) into black
                         val r0 = size.minDimension / 2
                         for (k in 1..14) {
-                            drawCircle(Accent.copy(alpha = (1.68f * Math.pow(0.68, k.toDouble()).toFloat()).coerceAtMost(1f)),
-                                radius = r0 + k * 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
+                            drawCircle(Accent.copy(alpha = (1.68f * Math.pow(0.82, k.toDouble()).toFloat()).coerceAtMost(1f)),
+                                radius = r0 + k * 4.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(4.4.dp.toPx()))
                         }
                     }
                     .clip(CircleShape),
@@ -324,9 +324,10 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                         onClick = { Hub.remember() }, enabled = liveish,
                         modifier = Modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(99.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Wine)
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x40FFFFFF)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Ink)
                     ) {
-                        NoteIcon(Wine, 18.dp)
+                        NoteIcon(Ink, 18.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
