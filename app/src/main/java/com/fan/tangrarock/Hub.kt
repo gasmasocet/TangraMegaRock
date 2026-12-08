@@ -55,6 +55,18 @@ object Hub {
         prefs = Prefs(app)
         ring = Ring(File(app.cacheDir, "ring")).also { it.maxBytes = mbFor(prefs.rewindMin) * 1024L * 1024L }
         history = History(File(app.filesDir, "history.json"))
+        loadScheduleCache(app, prefs.lang)
+        refreshSchedule()
+    }
+
+    /** Fetches the schedule from the website in the current language, at most every 3 hours unless forced. */
+    fun refreshSchedule(force: Boolean = false) {
+        val lang = prefs.lang
+        val fresh = Sched.loadedLang == lang && !Sched.offline && Sched.airings.isNotEmpty() &&
+            System.currentTimeMillis() - Sched.loadedAt < 3 * 3600_000L
+        if (!force && fresh) return
+        if (Sched.loadedLang != lang) { Sched.airings = emptyList(); Sched.version.value += 1; loadScheduleCache(app, lang) }
+        Thread { loadSchedule(app, lang) }.start()
     }
 
     fun mbFor(min: Int): Int {

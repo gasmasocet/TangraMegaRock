@@ -27,52 +27,126 @@ val STREAMS = listOf(
 
 fun streamById(id: String) = STREAMS.firstOrNull { it.id == id } ?: STREAMS[0]
 
-// ---------- Weekly schedule (Sofia time, from radiotangra.com/programata) ----------
+// ---------- Weekly schedule (always read live from radiotangra.com; nothing hard-coded) ----------
 data class Slot(val start: Int, val end: Int, val show: String, val host: String)
 
-private const val V = "Васил Върбанов"
-private const val P = "Мони Панчев"
-private const val B = "Александър Бояджиев"
-private const val A = "Андрей Владов от Лондон"
-private const val R = "Васко Райков"
-private const val N = "Насо Русков"
-private const val S = "Д-р Стифенщайн"
-private const val VS = "Велислав Стоянов"
-private const val K = "КЕДЪРА и КОКО 100"
-private const val M = "МА-ШИ-НА-ТА!"
-private const val L = "Mr. Live"
-
-val SCHEDULE: Map<DayOfWeek, List<Slot>> = mapOf(
-    DayOfWeek.MONDAY to listOf(Slot(0, 2, "Мотел Хентай", N), Slot(2, 4, "Тангра Метъл Шок", V), Slot(4, 6, "Пришълецът 2112", R), Slot(6, 8, "Rockenroll", P), Slot(8, 10, "Джитбол", K), Slot(10, 12, "Brazz Jamboree", VS), Slot(12, 16, "MALL Върбанов", V), Slot(16, 18, "Мегачас", A), Slot(18, 20, "Мотел Хентай", N), Slot(20, 22, "Automatic for the People!", M), Slot(22, 24, "Мегачас", A)),
-    DayOfWeek.TUESDAY to listOf(Slot(0, 2, "Тангра Метъл Шок", V), Slot(2, 4, "Мотел Хентай", N), Slot(4, 6, "Necronomicon", S), Slot(6, 10, "MALL Върбанов", V), Slot(10, 12, "Мегачас", A), Slot(12, 16, "MALL Върбанов", V), Slot(16, 18, "Panic Attack", B), Slot(18, 20, "Тангра Метъл Шок", V), Slot(20, 22, "Automatic for the People!", M), Slot(22, 24, "Panic Attack", B)),
-    DayOfWeek.WEDNESDAY to listOf(Slot(0, 2, "Мегачас", A), Slot(2, 4, "Тангра Метъл Шок", V), Slot(4, 6, "Tangra Mega Live", L), Slot(6, 10, "MALL Върбанов", V), Slot(10, 12, "Panic Attack", B), Slot(12, 16, "MALL Върбанов", V), Slot(16, 18, "Rockenroll", P), Slot(18, 20, "Мегачас", A), Slot(20, 22, "Necronomicon", S), Slot(22, 24, "Rockenroll", P)),
-    DayOfWeek.THURSDAY to listOf(Slot(0, 2, "Panic Attack", B), Slot(2, 4, "Мегачас", A), Slot(4, 6, "Тангра Метъл Шок", V), Slot(6, 10, "MALL Върбанов", V), Slot(10, 12, "Rockenroll", P), Slot(12, 14, "Tangra Top 40", V), Slot(14, 16, "Тангра Метъл Шок", V), Slot(16, 18, "Пришълецът 2112", R), Slot(18, 20, "Panic Attack", B), Slot(20, 22, "Тангра Метъл Шок", V), Slot(22, 24, "Пришълецът 2112", R)),
-    DayOfWeek.FRIDAY to listOf(Slot(0, 2, "Rockenroll", P), Slot(2, 4, "Panic Attack", B), Slot(4, 6, "Мегачас", A), Slot(6, 8, "Tangra Top 40", V), Slot(8, 10, "Panic Attack", B), Slot(10, 12, "Пришълецът 2112", R), Slot(12, 14, "Джитбол", K), Slot(14, 16, "Brazz Jamboree", VS), Slot(16, 18, "Мотел Хентай", N), Slot(18, 20, "Джитбол", L), Slot(20, 22, "Brazz Jamboree", VS), Slot(22, 24, "Мотел Хентай", N)),
-    DayOfWeek.SATURDAY to listOf(Slot(0, 2, "Пришълецът 2112", R), Slot(2, 4, "Rockenroll", P), Slot(4, 6, "Panic Attack", B), Slot(6, 10, "Мегачас", A), Slot(10, 12, "Пришълецът 2112", A), Slot(12, 14, "Джитбол", K), Slot(14, 16, "Brazz Jamboree", VS), Slot(16, 18, "Rockenroll", P), Slot(18, 20, "Necronomicon", S), Slot(20, 22, "Пришълецът 2112", R), Slot(22, 24, "Tangra Mega Live", L)),
-    DayOfWeek.SUNDAY to listOf(Slot(0, 2, "Necronomicon", S), Slot(2, 4, "Пришълецът 2112", R), Slot(4, 6, "Rockenroll", P), Slot(6, 8, "Panic Attack", B), Slot(8, 10, "Brazz Jamboree", VS), Slot(10, 12, "Мотел Хентай", N), Slot(12, 16, "Джитбол", K), Slot(16, 18, "Тангра Метъл Шок", V), Slot(18, 20, "Джитбол", K), Slot(20, 22, "Мотел Хентай", N), Slot(22, 24, "Мегачас", A)),
-)
-
-/** One show placed at real instants this week. */
+/** One show at real instants (Sofia time on the website). */
 data class Airing(val slot: Slot, val start: ZonedDateTime, val end: ZonedDateTime)
 
-/** All shows of the current Sofia week (plus next Monday, for "up next" on Sunday night). */
-fun weekAirings(now: ZonedDateTime = ZonedDateTime.now(SOFIA)): List<Airing> {
-    val monday = now.withZoneSameInstant(SOFIA).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+/** The schedule currently known to the app, in the interface language. */
+object Sched {
+    @Volatile var airings: List<Airing> = emptyList()
+    @Volatile var offline: Boolean = false
+    @Volatile var loadedLang: String = ""
+    @Volatile var loadedAt: Long = 0
+    val version = kotlinx.coroutines.flow.MutableStateFlow(0)
+}
+
+private fun schedulePage(lang: String) =
+    if (lang == "bg") "https://radiotangra.com/programata/" else "https://radiotangra.com/en/the-program/"
+
+private val TIME_RANGE = Regex("^(\\d{1,2}):(\\d{2})\\s*[-–—]\\s*(\\d{1,2}):(\\d{2})$")
+private val YEAR = Regex("\\b(20\\d{2})\\b")
+
+/** Reads a day header such as "ВТОРНИК - 08 декември 2026" or "TUESDAY, December 8, 2026". */
+private fun headerDate(line: String): LocalDate? {
+    if (line.contains(':')) return null
+    val year = YEAR.find(line)?.groupValues?.get(1)?.toInt() ?: return null
+    val words = line.lowercase().split(Regex("[^\\p{L}\\d]+")).filter { it.isNotEmpty() }
+    val month = words.firstNotNullOfOrNull { w -> MONTHS.indexOfFirst { w in it }.takeIf { it >= 0 } } ?: return null
+    val day = words.firstOrNull { it.length <= 2 && it.all(Char::isDigit) }?.toInt() ?: return null
+    return try { LocalDate.of(year, month + 1, day) } catch (_: Exception) { null }
+}
+
+private fun htmlLines(html: String): List<String> {
+    val body = html.replace(Regex("(?is)<(script|style|noscript)[^>]*>.*?</\\1>"), " ")
+        .replace(Regex("(?i)<(br|/p|/div|/h\\d|/li|/tr|/td|/span|/a|/strong|/b)[^>]*>"), "\n")
+    return body.split('\n').map { cleanHtml(it) }.filter { it.isNotEmpty() }
+}
+
+/** Turns the website's lines into shows with real start and end times. */
+private fun parseSchedule(lines: List<String>): List<Airing> {
     val out = ArrayList<Airing>()
-    for (d in 0..7) {
-        val date: LocalDate = monday.plusDays(d.toLong())
-        for (s in SCHEDULE[date.dayOfWeek].orEmpty()) {
-            val st = ZonedDateTime.of(date, LocalTime.of(s.start, 0), SOFIA)
-            val en = if (s.end >= 24) ZonedDateTime.of(date.plusDays(1), LocalTime.MIDNIGHT, SOFIA)
-            else ZonedDateTime.of(date, LocalTime.of(s.end, 0), SOFIA)
-            out.add(Airing(s, st, en))
+    var date: LocalDate? = null
+    var i = 0
+    while (i < lines.size) {
+        val l = lines[i]
+        headerDate(l)?.let { date = it; i++; continue }
+        val m = TIME_RANGE.find(l)
+        val d = date
+        if (m != null && d != null) {
+            val show = lines.getOrNull(i + 1)?.takeIf { TIME_RANGE.find(it) == null && headerDate(it) == null }
+            val host = if (show != null) lines.getOrNull(i + 2)?.takeIf { TIME_RANGE.find(it) == null && headerDate(it) == null } else null
+            if (show != null) {
+                val sh = m.groupValues[1].toInt(); val sm = m.groupValues[2].toInt()
+                val eh = m.groupValues[3].toInt(); val em = m.groupValues[4].toInt()
+                val st = ZonedDateTime.of(d, LocalTime.of(sh % 24, sm), SOFIA)
+                var en = if (eh >= 24) ZonedDateTime.of(d.plusDays(1), LocalTime.of(eh - 24, em), SOFIA)
+                else ZonedDateTime.of(d, LocalTime.of(eh, em), SOFIA)
+                if (!en.isAfter(st)) en = en.plusDays(1) // e.g. 22:00 - 00:00
+                out.add(Airing(Slot(sh, if (eh == 0 && em == 0) 24 else eh, show, host ?: ""), st, en))
+                i += if (host != null) 3 else 2
+                continue
+            }
         }
+        i++
     }
-    return out
+    return out.sortedBy { it.start }
+}
+
+private fun scheduleCache(ctx: Context, lang: String) = File(ctx.filesDir, "schedule_$lang.json")
+
+/** Loads the schedule from the website (or from the last saved copy when offline). Call off the main thread. */
+fun loadSchedule(ctx: Context, lang: String) {
+    var list: List<Airing> = emptyList()
+    var offline = false
+    try {
+        list = parseSchedule(htmlLines(httpGet(schedulePage(lang))))
+    } catch (_: Exception) {}
+    if (list.isNotEmpty()) {
+        try {
+            val a = JSONArray()
+            list.forEach { a.put(JSONObject().put("s", it.start.toInstant().toEpochMilli()).put("e", it.end.toInstant().toEpochMilli())
+                .put("show", it.slot.show).put("host", it.slot.host)) }
+            scheduleCache(ctx, lang).writeText(a.toString())
+        } catch (_: Exception) {}
+    } else {
+        offline = true
+        list = try {
+            val a = JSONArray(scheduleCache(ctx, lang).readText())
+            (0 until a.length()).map { k ->
+                val o = a.getJSONObject(k)
+                val st = java.time.Instant.ofEpochMilli(o.getLong("s")).atZone(SOFIA)
+                val en = java.time.Instant.ofEpochMilli(o.getLong("e")).atZone(SOFIA)
+                Airing(Slot(st.hour, if (en.hour == 0) 24 else en.hour, o.getString("show"), o.optString("host")), st, en)
+            }
+        } catch (_: Exception) { emptyList() }
+    }
+    Sched.airings = list
+    Sched.offline = offline
+    Sched.loadedLang = lang
+    Sched.loadedAt = System.currentTimeMillis()
+    Sched.version.value = Sched.version.value + 1
+}
+
+/** Loads the cached copy right away (no network), so screens have something before the website answers. */
+fun loadScheduleCache(ctx: Context, lang: String) {
+    if (Sched.airings.isNotEmpty() && Sched.loadedLang == lang) return
+    try {
+        val a = JSONArray(scheduleCache(ctx, lang).readText())
+        Sched.airings = (0 until a.length()).map { k ->
+            val o = a.getJSONObject(k)
+            val st = java.time.Instant.ofEpochMilli(o.getLong("s")).atZone(SOFIA)
+            val en = java.time.Instant.ofEpochMilli(o.getLong("e")).atZone(SOFIA)
+            Airing(Slot(st.hour, if (en.hour == 0) 24 else en.hour, o.getString("show"), o.optString("host")), st, en)
+        }
+        Sched.loadedLang = lang
+        Sched.version.value = Sched.version.value + 1
+    } catch (_: Exception) {}
 }
 
 fun nowAndNext(now: ZonedDateTime = ZonedDateTime.now(SOFIA)): Pair<Airing?, Airing?> {
-    val all = weekAirings(now)
+    val all = Sched.airings
     val i = all.indexOfFirst { !now.isBefore(it.start) && now.isBefore(it.end) }
     return if (i < 0) null to all.firstOrNull { it.start.isAfter(now) } else all[i] to all.getOrNull(i + 1)
 }

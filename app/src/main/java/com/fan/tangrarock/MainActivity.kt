@@ -101,6 +101,8 @@ fun App() {
     val t: (String) -> String = { T.s(lang, it) }
 
     LaunchedEffect(Unit) { while (true) { Hub.tick(); delay(500) } }
+    LaunchedEffect(lang) { Hub.refreshSchedule() }
+    LaunchedEffect(Unit) { while (true) { delay(30 * 60_000L); Hub.refreshSchedule() } }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Bg, surface = Bg, onSurface = Ink)) {
         Scaffold(
@@ -209,7 +211,8 @@ val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (Boolean) -> Unit) {
     var minute by remember { mutableLongStateOf(System.currentTimeMillis() / 60000) }
     LaunchedEffect(Unit) { while (true) { delay(15000); minute = System.currentTimeMillis() / 60000 } }
-    val (now, next) = remember(minute) { nowAndNext() }
+    val schedVer by Sched.version.collectAsState()
+    val (now, next) = remember(minute, schedVer) { nowAndNext() }
     val z = zone(myTime)
     var quality by remember { mutableStateOf(Hub.prefs.quality) }
     val liveish = st.mode == Mode.LIVE || st.mode == Mode.REWIND
@@ -340,13 +343,13 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
 @Composable
 fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (Boolean) -> Unit, now: Airing?) {
     val z = zone(myTime)
-    val today = ZonedDateTime.now(z).dayOfWeek.value - 1
-    var day by remember { mutableIntStateOf(today) }
-    val all = remember(myTime) { weekAirings() }
-    // Group by the day the show starts in the chosen time zone.
-    val shows = all.filter { it.start.withZoneSameInstant(z).dayOfWeek.value - 1 == day }
-        .sortedBy { it.start.withZoneSameInstant(z).toLocalTime() }
-        .distinctBy { it.start.withZoneSameInstant(z).toLocalTime() }
+    val schedVer by Sched.version.collectAsState()
+    val all = remember(schedVer) { Sched.airings }
+    val today = ZonedDateTime.now(z).toLocalDate()
+    // The website's week, grouped by the day each show starts in the chosen time zone.
+    val days = remember(schedVer, myTime) { all.map { it.start.withZoneSameInstant(z).toLocalDate() }.distinct().filter { !it.isBefore(today) } }
+    var day by remember(schedVer, myTime) { mutableStateOf(days.firstOrNull()) }
+    val shows = all.filter { it.start.withZoneSameInstant(z).toLocalDate() == day }
 
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         H1(t("week"))
@@ -356,25 +359,32 @@ fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (B
             Pill(t("sofiaTime"), !myTime, Modifier.weight(1f)) { setMyTime(false) }
             Pill(t("myTime"), myTime, Modifier.weight(1f)) { setMyTime(true) }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            T.days[lang]!!.forEachIndexed { i, d ->
-                Pill(if (i == today) t("today") else d, day == i) { day = i }
-            }
-        }
-        shows.forEach { a ->
-            val on = now != null && a.start == now.start
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) Color(0x22E1251B) else Color.Transparent)
-                    .padding(vertical = 10.dp, horizontal = 8.dp)
-            ) {
-                Text("${a.start.withZoneSameInstant(z).format(HM)}–${a.end.withZoneSameInstant(z).format(HM)}",
-                    color = if (on) Color(0xFFFF5A4F) else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp))
-                Column {
-                    Text(a.slot.show + if (on) " · ${t("onNow")}" else "", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(a.slot.host, color = Mute, fontSize = 14.sp)
+        if (all.isEmpty()) {
+            Text(t(if (Sched.offline) "schedOffline" else "loading"), color = Mute, fontSize = 14.sp)
+            if (Sched.offline) Pill(t("retry"), false) { Hub.refreshSchedule(force = true) }
+        } else {
+            if (Sched.offline) Text(t("schedOld"), color = Mute, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                days.forEach { d ->
+                    val label = if (d == today) t("today") else "${T.days[lang]!![d.dayOfWeek.value - 1]} ${d.dayOfMonth}"
+                    Pill(label, day == d) { day = d }
                 }
             }
-            HorizontalDivider(color = Line)
+            shows.forEach { a ->
+                val on = now != null && a.start == now.start
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) Color(0x22E1251B) else Color.Transparent)
+                        .padding(vertical = 10.dp, horizontal = 8.dp)
+                ) {
+                    Text("${a.start.withZoneSameInstant(z).format(HM)}–${a.end.withZoneSameInstant(z).format(HM)}",
+                        color = if (on) Color(0xFFFF5A4F) else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp))
+                    Column {
+                        Text(a.slot.show + if (on) " · ${t("onNow")}" else "", color = Ink, fontWeight = FontWeight.SemiBold)
+                        if (a.slot.host.isNotEmpty()) Text(a.slot.host, color = Mute, fontSize = 14.sp)
+                    }
+                }
+                HorizontalDivider(color = Line)
+            }
         }
     }
 }

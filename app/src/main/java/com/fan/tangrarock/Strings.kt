@@ -31,7 +31,7 @@ object T {
         "stop1" to "You press pause", "stop2" to "A phone call rings or is active (resumes after)",
         "stop3" to "Headphones are unplugged or disconnected",
         "about" to "Fan-made, not affiliated with Tangra Mega Rock. Stream, shows and podcasts belong to the station: radiotangra.com",
-        "min" to "min", "clipOf" to "Clip", "lockPlayer" to "Lock-screen player", "podOffline" to "Could not reach radiotangra.com. Check your connection.", "podOld" to "Could not reach radiotangra.com. Showing the list from your last visit.", "retry" to "Try again", "lockOn" to "Show the Tangra card on the lock screen while music plays", "allow" to "Allow", "fsiNeeded" to "Android needs your permission to show it on the lock screen", "nowPlayingClip" to "Playing a saved clip",
+        "min" to "min", "clipOf" to "Clip", "lockPlayer" to "Lock-screen player", "podOffline" to "Could not reach radiotangra.com. Check your connection.", "podOld" to "Could not reach radiotangra.com. Showing the list from your last visit.", "retry" to "Try again", "schedOffline" to "Could not load the schedule from radiotangra.com.", "schedOld" to "Offline: showing the schedule from your last visit.", "lockOn" to "Show the Tangra card on the lock screen while music plays", "allow" to "Allow", "fsiNeeded" to "Android needs your permission to show it on the lock screen", "nowPlayingClip" to "Playing a saved clip",
     )
     private val bg = mapOf(
         "notice" to "Неофициален фен плейър. Това не е официалното приложение на Тангра Мега Рок.",
@@ -62,7 +62,7 @@ object T {
         "stop1" to "Натиснете пауза", "stop2" to "Звъни или тече телефонен разговор (продължава след него)",
         "stop3" to "Слушалките се изключат или разкачат",
         "about" to "Направено от фен, не е свързано с Тангра Мега Рок. Потокът, предаванията и подкастите са на радиото: radiotangra.com",
-        "min" to "мин", "clipOf" to "Клип", "lockPlayer" to "Плейър на заключения екран", "podOffline" to "Няма връзка с radiotangra.com. Проверете интернета.", "podOld" to "Няма връзка с radiotangra.com. Показан е списъкът от последното ви посещение.", "retry" to "Опитай пак", "lockOn" to "Показвай картата на Тангра на заключения екран, докато свири музика", "allow" to "Разреши", "fsiNeeded" to "Android иска разрешение, за да я показва на заключения екран", "nowPlayingClip" to "Пуснат е запазен клип",
+        "min" to "мин", "clipOf" to "Клип", "lockPlayer" to "Плейър на заключения екран", "podOffline" to "Няма връзка с radiotangra.com. Проверете интернета.", "podOld" to "Няма връзка с radiotangra.com. Показан е списъкът от последното ви посещение.", "retry" to "Опитай пак", "schedOffline" to "Програмата не можа да се зареди от radiotangra.com.", "schedOld" to "Няма връзка: показана е програмата от последното ви посещение.", "lockOn" to "Показвай картата на Тангра на заключения екран, докато свири музика", "allow" to "Разреши", "fsiNeeded" to "Android иска разрешение, за да я показва на заключения екран", "nowPlayingClip" to "Пуснат е запазен клип",
     )
     val days = mapOf(
         "en" to listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
