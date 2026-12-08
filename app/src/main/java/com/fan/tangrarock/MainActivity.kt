@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -250,14 +251,29 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                 }
             }
 
+            // Pulse with the music: glow ±25%, logo a few percent closer on loud beats.
+            var pulse by remember { mutableFloatStateOf(0f) }
+            LaunchedEffect(playing) {
+                if (!playing) { pulse = 0f; return@LaunchedEffect }
+                var smooth = 0f
+                while (true) {
+                    withFrameNanos { }
+                    val p = Beat.pulse()
+                    smooth += (p - smooth) * (if (p > smooth) 0.5f else 0.15f) // quick rise, gentle fall
+                    pulse = smooth
+                }
+            }
+            val glowK = 1f + 0.25f * pulse
+            val zoom = 1f + 0.04f * pulse.coerceAtLeast(0f)
             Image(
                 painterResource(R.drawable.logo), "Tangra Mega Rock logo",
                 Modifier.size(230.dp)
+                    .graphicsLayer { scaleX = zoom; scaleY = zoom }
                     .drawBehind {
                         // faint yellow glow that falls off fast (exponentially) into black
                         val r0 = size.minDimension / 2
                         for (k in 1..14) {
-                            drawCircle(Accent.copy(alpha = (1.26f * Math.pow(0.82, k.toDouble()).toFloat()).coerceAtMost(1f)),
+                            drawCircle(Accent.copy(alpha = (glowK * 1.26f * Math.pow(0.82, k.toDouble()).toFloat()).coerceIn(0f, 1f)),
                                 radius = r0 + k * 4.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(4.4.dp.toPx()))
                         }
                     }

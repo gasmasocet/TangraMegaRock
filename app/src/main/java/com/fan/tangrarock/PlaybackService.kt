@@ -69,7 +69,7 @@ class PlaybackService : MediaSessionService() {
         val base = DefaultDataSource.Factory(this, http)
         val recording = DataSource.Factory { RecordingDataSource(base.createDataSource(), Hub.ring) }
 
-        player = ExoPlayer.Builder(this)
+        player = ExoPlayer.Builder(this, Beat.renderers(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(recording))
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
