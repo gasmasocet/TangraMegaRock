@@ -56,13 +56,15 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 // Colours from the mockup
-val Bg = Color(0xFF140A0C)
-val Card = Color(0xFF21100F)
-val Line = Color(0xFF3A2220)
-val Ink = Color(0xFFF3EBE4)
-val Mute = Color(0xFFB5A39D)
-val Red = Color(0xFFE1251B)
-val Wine = Color(0xFF2A0B0D)
+val Bg = Color(0xFF12100B)
+val Card = Color(0xFF1E1A12)
+val Line = Color(0xFF3A3324)
+val Ink = Color(0xFFF3EEE4)
+val Mute = Color(0xFFB0A690)
+val Accent = Color(0xFFF5B800)   // Tangra yellow
+val OnAccent = Color(0xFF1A1406) // text and icons on yellow
+val Wine = Color(0xFF241C0A)     // dark warm brown (mini player, header)
+val Soft = Color(0xFFCFC3A8)     // secondary text on the header
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
@@ -104,28 +106,28 @@ fun App() {
     LaunchedEffect(lang) { Hub.refreshSchedule() }
     LaunchedEffect(Unit) { while (true) { delay(30 * 60_000L); Hub.refreshSchedule() } }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Bg, surface = Bg, onSurface = Ink)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Bg, onSurface = Ink)) {
         Scaffold(
             containerColor = Bg,
             topBar = {
                 Text(
                     t("notice"),
-                    Modifier.fillMaxWidth().background(Red).statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
-                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    Modifier.fillMaxWidth().background(Accent).statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             },
             bottomBar = {
                 Column {
                     if (tab != 0 && st.mode != Mode.LIVE && st.mode != Mode.REWIND) MiniBar(st, t)
-                    NavigationBar(containerColor = Color(0xFF1B0D0E)) {
+                    NavigationBar(containerColor = Color(0xFF19160F)) {
                         listOf("live", "podcasts", "history", "settings").forEachIndexed { i, k ->
                             NavigationBarItem(
                                 selected = tab == i, onClick = { tab = i },
-                                icon = { TabIcon(i, if (tab == i) Red else Mute) },
+                                icon = { TabIcon(i, if (tab == i) Accent else Mute) },
                                 label = { Text(t(k), fontSize = 12.sp, fontWeight = FontWeight.Bold) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedTextColor = Red, unselectedTextColor = Mute, indicatorColor = Color(0x33E1251B)
+                                    selectedTextColor = Accent, unselectedTextColor = Mute, indicatorColor = Color(0x33F5B800)
                                 )
                             )
                         }
@@ -185,12 +187,12 @@ fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
         modifier
             .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (on) Red else Color.Transparent)
-            .border(2.dp, if (on) Red else Color(0x4DFFFFFF), RoundedCornerShape(12.dp))
+            .background(if (on) Accent else Color.Transparent)
+            .border(2.dp, if (on) Accent else Color(0x4DFFFFFF), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (on) Color.White else Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center) }
+    ) { Text(text, color = if (on) OnAccent else Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center) }
 }
 
 @Composable
@@ -222,7 +224,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
             Modifier.fillMaxWidth()
-                .background(Brush.radialGradient(listOf(Color(0xFF5A1414), Wine, Bg), center = Offset(540f, 0f), radius = 1400f))
+                .background(Brush.radialGradient(listOf(Color(0xFF4A3A10), Wine, Bg), center = Offset(540f, 0f), radius = 1400f))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -230,11 +232,11 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Tangra Mega Rock", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    Text(t("fromSofia"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                    Text(t("fromSofia"), color = Soft, fontSize = 13.sp)
                 }
                 Row(Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(if (playing) Red else Color(0xFF8A7470)))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(if (playing) Accent else Color(0xFF857A62)))
                     Spacer(Modifier.width(6.dp))
                     Text(if (st.mode == Mode.REWIND) "−" + mmss(st.behindSec.toLong()) else t("live"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -242,23 +244,23 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
 
             Image(
                 painterResource(R.drawable.logo), "Tangra Mega Rock logo",
-                Modifier.size(200.dp).shadow(28.dp, CircleShape, ambientColor = Red, spotColor = Red).clip(CircleShape)
+                Modifier.size(200.dp).shadow(28.dp, CircleShape, ambientColor = Accent, spotColor = Accent).clip(CircleShape)
             )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     now?.let { "${t("onAir")} · ${t("until")} ${it.end.withZoneSameInstant(z).format(HM)}" } ?: t("onAir"),
-                    color = Color(0xFFC9B3AC), fontSize = 13.sp
+                    color = Soft, fontSize = 13.sp
                 )
-                Text(now?.slot?.show ?: "Tangra Mega Rock", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                Text(now?.slot?.host ?: "", color = Color(0xFFD8C6BF), fontSize = 15.sp)
+                Text(now?.slot?.show?.let { shown(it, lang) } ?: "Tangra Mega Rock", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(now?.slot?.host?.let { shown(it, lang) } ?: "", color = Color(0xFFDCD2BC), fontSize = 15.sp)
             }
 
             Box(
-                Modifier.size(84.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(Red)
+                Modifier.size(84.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(Accent)
                     .clickable { if (!liveish) Hub.playLive() else Hub.toggle() },
                 contentAlignment = Alignment.Center
-            ) { if (Hub.wantPlay && st.buffering && liveish) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp)) else PlayPauseIcon(playing, Color.White, 36) }
+            ) { if (Hub.wantPlay && st.buffering && liveish) CircularProgressIndicator(color = OnAccent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp)) else PlayPauseIcon(playing, OnAccent, 36) }
 
             Text(
                 when {
@@ -268,7 +270,7 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                     playing -> t("playing")
                     Hub.wantPlay && st.buffering -> t("connecting")
                     else -> t("paused")
-                }, color = Color(0xFFD8C6BF), fontSize = 15.sp
+                }, color = Color(0xFFDCD2BC), fontSize = 15.sp
             )
 
             // Rewind
@@ -281,23 +283,23 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                 var drag by remember { mutableStateOf<Float?>(null) }
                 val back = drag ?: st.behindSec.toFloat()
                 Row(Modifier.fillMaxWidth()) {
-                    Text("${t("rewind")} · ${Hub.prefs.rewindMin} ${t("min")} ${t("kept")}", color = Color(0xFFC9B3AC), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text("${t("rewind")} · ${Hub.prefs.rewindMin} ${t("min")} ${t("kept")}", color = Soft, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text(if (back < 5) t("atLive") else "${mmss(back.toLong())} ${t("behind")}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-                if (!canRec) Text(t("noRewind"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                if (!canRec) Text(t("noRewind"), color = Soft, fontSize = 13.sp)
                 else {
                     Slider(
                         value = (maxBack - back).coerceIn(0f, maxBack), valueRange = 0f..maxBack,
                         onValueChange = { drag = maxBack - it },
                         onValueChangeFinished = { drag?.let { Hub.rewindTo(it.toInt()) }; drag = null },
                         enabled = liveish && st.availableSec > 10,
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Red, inactiveTrackColor = Color(0x33FFFFFF))
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Accent, inactiveTrackColor = Color(0x33FFFFFF))
                     )
                     Row(Modifier.fillMaxWidth()) {
-                        Text("−" + mmss(st.availableSec.toLong()), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("−" + mmss(st.availableSec.toLong()), color = Soft, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         if (st.mode == Mode.REWIND)
                             Pill(t("backLive"), false) { Hub.backToLive() }
-                        else Text(t("live"), color = Color(0xFFC9B3AC), fontSize = 12.sp)
+                        else Text(t("live"), color = Soft, fontSize = 12.sp)
                     }
                 }
             }
@@ -307,10 +309,10 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Wine)
             ) { Text(t("remember"), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            Text(t("rememberSub").format(Hub.prefs.clipMin), color = Color(0xFFC9B3AC), fontSize = 12.sp)
+            Text(t("rememberSub").format(Hub.prefs.clipMin), color = Soft, fontSize = 12.sp)
 
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("quality"), color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                Text(t("quality"), color = Soft, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     STREAMS.forEach { s ->
                         Pill("${s.label}\n${t(s.id + "note")}", quality == s.id, Modifier.weight(1f)) { quality = s.id; Hub.setQuality(s.id) }
@@ -328,16 +330,16 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(n.slot.show, color = Ink, fontWeight = FontWeight.Bold)
-                        Text(n.slot.host, color = Mute, fontSize = 14.sp)
+                        Text(shown(n.slot.show, lang), color = Ink, fontWeight = FontWeight.Bold)
+                        Text(shown(n.slot.host, lang), color = Mute, fontSize = 14.sp)
                     }
-                    Text((if (isTomorrow) t("tomorrow") + " " else "") + nz.format(HM), color = Red, fontWeight = FontWeight.Bold)
+                    Text((if (isTomorrow) t("tomorrow") + " " else "") + nz.format(HM), color = Accent, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
         Schedule(t, lang, myTime, setMyTime, now)
-        Text(t("about"), color = Color(0xFF8F7C77), fontSize = 12.sp, modifier = Modifier.padding(20.dp))
+        Text(t("about"), color = Color(0xFF8C8270), fontSize = 12.sp, modifier = Modifier.padding(20.dp))
     }
 }
 
@@ -376,14 +378,14 @@ fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (B
             shows.forEach { a ->
                 val on = now != null && a.start == now.start
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) Color(0x22E1251B) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) Color(0x22F5B800) else Color.Transparent)
                         .padding(vertical = 10.dp, horizontal = 8.dp)
                 ) {
                     Text("${a.start.withZoneSameInstant(z).format(HM)}–${a.end.withZoneSameInstant(z).format(HM)}",
-                        color = if (on) Color(0xFFFF5A4F) else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp))
+                        color = if (on) Color(0xFFFFC83D) else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp))
                     Column {
-                        Text(a.slot.show + if (on) " · ${t("onNow")}" else "", color = Ink, fontWeight = FontWeight.SemiBold)
-                        if (a.slot.host.isNotEmpty()) Text(a.slot.host, color = Mute, fontSize = 14.sp)
+                        Text(shown(a.slot.show, lang) + if (on) " · ${t("onNow")}" else "", color = Ink, fontWeight = FontWeight.SemiBold)
+                        if (a.slot.host.isNotEmpty()) Text(shown(a.slot.host, lang), color = Mute, fontSize = 14.sp)
                     }
                 }
                 HorizontalDivider(color = Line)
@@ -402,7 +404,7 @@ fun MiniBar(st: UiState, t: (String) -> String) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(st.title, color = Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(st.sub, color = Color(0xFFC9B3AC), fontSize = 13.sp)
+                Text(st.sub, color = Soft, fontSize = 13.sp)
             }
         }
         var drag by remember { mutableStateOf<Float?>(null) }
@@ -410,19 +412,19 @@ fun MiniBar(st: UiState, t: (String) -> String) {
         Slider(
             value = (drag ?: st.posMs.toFloat()).coerceIn(0f, dur), valueRange = 0f..dur,
             onValueChange = { drag = it }, onValueChangeFinished = { drag?.let { Hub.seekTo(it.toLong()) }; drag = null },
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Red, inactiveTrackColor = Color(0x33FFFFFF)),
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Accent, inactiveTrackColor = Color(0x33FFFFFF)),
             modifier = Modifier.height(28.dp)
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(mmss(st.posMs / 1000), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            if (st.mode == Mode.PODCAST) Text(t("resumes"), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
-            Text(mmss(st.durMs / 1000), color = Color(0xFFC9B3AC), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+            Text(mmss(st.posMs / 1000), color = Soft, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (st.mode == Mode.PODCAST) Text(t("resumes"), color = Soft, fontSize = 12.sp, modifier = Modifier.weight(2f), textAlign = TextAlign.Center)
+            Text(mmss(st.durMs / 1000), color = Soft, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Pill("−5 m", false, Modifier.width(62.dp)) { Hub.seekBy(-300_000) }
             Pill("−15 s", false, Modifier.width(62.dp)) { Hub.seekBy(-15_000) }
-            Box(Modifier.size(56.dp).clip(CircleShape).background(Red).clickable { Hub.toggle() }, contentAlignment = Alignment.Center) {
-                PlayPauseIcon(playing, Color.White, 24)
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Accent).clickable { Hub.toggle() }, contentAlignment = Alignment.Center) {
+                PlayPauseIcon(playing, OnAccent, 24)
             }
             Pill("+15 s", false, Modifier.width(62.dp)) { Hub.seekBy(15_000) }
             Pill("+5 m", false, Modifier.width(62.dp)) { Hub.seekBy(300_000) }
@@ -451,7 +453,7 @@ fun PodcastScreen(st: UiState, t: (String) -> String, lang: String) {
             H1(t("podcasts"))
             Text(t("podSub"), color = Mute, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
             if (fetching && eps.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 12.dp)) {
-                CircularProgressIndicator(color = Red, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                CircularProgressIndicator(color = Accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp)); Text(t("loading"), color = Mute)
             }
             if (!fetching && offline) Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,12 +478,12 @@ fun PodcastScreen(st: UiState, t: (String) -> String, lang: String) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(if (current) Red else Color.Transparent)
-                        .border(1.dp, if (current) Red else Color(0x4DFFFFFF), CircleShape),
+                    Modifier.size(44.dp).clip(CircleShape).background(if (current) Accent else Color.Transparent)
+                        .border(1.dp, if (current) Accent else Color(0x4DFFFFFF), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (loading == ep.page) CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                    else PlayPauseIcon(playing, if (current) Color.White else Ink, 18)
+                    else PlayPauseIcon(playing, if (current) OnAccent else Ink, 18)
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(ep.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -505,7 +507,7 @@ fun HistoryScreen(st: UiState, t: (String) -> String, myTime: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val shown = list.filter {
         (filter == 0 || (filter == 1) == it.remembered) &&
-            (q.isBlank() || listOf(it.title, it.show, it.host, it.note).any { f -> f.contains(q, true) })
+            (q.isBlank() || listOf(it.title, it.show, it.host, it.note, latin(it.show), latin(it.host)).any { f -> f.contains(q, true) })
     }
     val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
 
@@ -536,13 +538,13 @@ fun HistoryScreen(st: UiState, t: (String) -> String, myTime: Boolean) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (e.remembered) {
-                                Text(t("rememberedF"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Red).padding(horizontal = 8.dp, vertical = 2.dp))
+                                Text(t("rememberedF"), color = OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Accent).padding(horizontal = 8.dp, vertical = 2.dp))
                                 Spacer(Modifier.width(6.dp))
                             }
                             Text(e.title.ifEmpty { t("unknownSong") }, color = Ink, fontWeight = FontWeight.Bold)
                         }
-                        Text(listOf(e.show, e.host).filter { it.isNotEmpty() }.joinToString(" · "), color = Mute, fontSize = 13.sp)
+                        Text(listOf(e.show, e.host).filter { it.isNotEmpty() }.joinToString(" · ") { shown(it, Hub.prefs.lang) }, color = Mute, fontSize = 13.sp)
                         if (e.note.isNotEmpty()) Text("“${e.note}”", color = Ink, fontSize = 14.sp)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (e.clip != null && File(e.clip).exists()) Pill(t("playClip"), true) { Hub.playClip(e) }
@@ -625,7 +627,7 @@ fun SettingsScreen(t: (String) -> String, lang: String, myTime: Boolean, setLang
                 Text(t("lockOn"), color = Ink, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Switch(lockOn, { lockOn = it; Hub.prefs.lockPlayer = it },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Red))
+                    colors = SwitchDefaults.colors(checkedThumbColor = OnAccent, checkedTrackColor = Accent))
             }
             if (lockOn && Build.VERSION.SDK_INT >= 34) {
                 val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
@@ -644,7 +646,7 @@ fun SettingsScreen(t: (String) -> String, lang: String, myTime: Boolean, setLang
                 listOf("stop1", "stop2", "stop3").forEach { Text("• " + t(it), color = Ink) }
             }
         }
-        Text(t("about"), color = Color(0xFF8F7C77), fontSize = 12.sp)
+        Text(t("about"), color = Color(0xFF8C8270), fontSize = 12.sp)
     }
 }
 

@@ -85,10 +85,10 @@ class LockActivity : ComponentActivity() {
     companion object { const val LOCK_NOTIFICATION_ID = 77 }
 }
 
-private val GlowRed = Color(0xFFFF1A10)
-private val Outline = Color(0xFFCD5F50)
-private val IconCol = Color(0xFFD76E5F)
-private val BtnFill = Color(0xFF2A0A08)
+private val Glow = Color(0xFFFFB000)
+private val Outline = Color(0xFFD9A640)
+private val IconCol = Color(0xFFE6BC5C)
+private val BtnFill = Color(0xFF2A2008)
 
 @Composable
 fun LockCard(onUnlock: () -> Unit) {
@@ -99,8 +99,8 @@ fun LockCard(onUnlock: () -> Unit) {
     val zone = zone(Hub.prefs.myTime)
     val live = st.mode == Mode.LIVE || st.mode == Mode.REWIND
     val (now, _) = remember(minute, st.behindSec) { nowAndNext(ZonedDateTime.now(SOFIA).minusSeconds(st.behindSec.toLong())) }
-    val line1 = if (live) now?.slot?.show ?: "Tangra Mega Rock" else st.title
-    val line2 = if (live) listOfNotNull(now?.slot?.host, now?.end?.withZoneSameInstant(zone)?.format(HM)?.let { "${T.s(lang, "until")} $it" }).joinToString(" · ")
+    val line1 = if (live) now?.slot?.show?.let { shown(it, lang) } ?: "Tangra Mega Rock" else st.title
+    val line2 = if (live) listOfNotNull(now?.slot?.host?.takeIf { it.isNotEmpty() }?.let { shown(it, lang) }, now?.end?.withZoneSameInstant(zone)?.format(HM)?.let { "${T.s(lang, "until")} $it" }).joinToString(" · ")
     else st.sub
     val playing = st.playing || (Hub.wantPlay && st.buffering)
     var drag by remember { mutableFloatStateOf(0f) }
@@ -129,9 +129,9 @@ fun LockCard(onUnlock: () -> Unit) {
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA000000)))))
             Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp, start = 80.dp, end = 80.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(line1, color = Color(0xFFFFECE4), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                Text(line1, color = Color(0xFFFFF4E0), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (line2.isNotEmpty()) Text(line2, color = Color(0xFFE8BEB4), fontSize = 12.sp,
+                if (line2.isNotEmpty()) Text(line2, color = Color(0xFFE6D3A8), fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = 14.dp),
@@ -140,8 +140,8 @@ fun LockCard(onUnlock: () -> Unit) {
                 GlowButton(enabled = true, onClick = { Hub.toggle() }) { PlayIcon(playing, it) }
             }
             st.toast?.let {
-                Text(it, color = Color(0xFFFFECE4), fontSize = 12.sp, modifier = Modifier.align(Alignment.TopCenter)
-                    .padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC2A0A08)).padding(horizontal = 10.dp, vertical = 4.dp))
+                Text(it, color = Color(0xFFFFF4E0), fontSize = 12.sp, modifier = Modifier.align(Alignment.TopCenter)
+                    .padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC2A2008)).padding(horizontal = 10.dp, vertical = 4.dp))
             }
         }
     }
@@ -159,7 +159,7 @@ fun GlowButton(enabled: Boolean, size: Dp = 56.dp, onClick: () -> Unit, icon: @C
                 for (k in 1..8) {
                     val spread = k * 2.2.dp.toPx()
                     drawRoundRect(
-                        GlowRed.copy(alpha = a * 0.32f * Math.pow(0.62, k.toDouble()).toFloat()),
+                        Glow.copy(alpha = a * 0.32f * Math.pow(0.62, k.toDouble()).toFloat()),
                         topLeft = Offset(-spread, -spread),
                         size = Size(this.size.width + 2 * spread, this.size.height + 2 * spread),
                         cornerRadius = CornerRadius(r + spread), style = Stroke(width = 2.6.dp.toPx())

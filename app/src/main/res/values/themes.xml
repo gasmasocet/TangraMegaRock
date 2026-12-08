@@ -1,8 +1,8 @@
 <resources>
     <style name="Theme.TangraRock" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#140A0C</item>
-        <item name="android:statusBarColor">#E1251B</item>
-        <item name="android:navigationBarColor">#1B0D0E</item>
+        <item name="android:windowBackground">#12100B</item>
+        <item name="android:statusBarColor">#F5B800</item>
+        <item name="android:navigationBarColor">#19160F</item>
     </style>
     <style name="Theme.TangraRock.Lock" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>

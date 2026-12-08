@@ -151,6 +151,33 @@ fun nowAndNext(now: ZonedDateTime = ZonedDateTime.now(SOFIA)): Pair<Airing?, Air
     return if (i < 0) null to all.firstOrNull { it.start.isAfter(now) } else all[i] to all.getOrNull(i + 1)
 }
 
+// ---------- English display of Bulgarian names (official Bulgarian transliteration) ----------
+private val TRANSLIT = mapOf(
+    'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ж' to "zh", 'з' to "z", 'и' to "i",
+    'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s",
+    'т' to "t", 'у' to "u", 'ф' to "f", 'х' to "h", 'ц' to "ts", 'ч' to "ch", 'ш' to "sh", 'щ' to "sht",
+    'ъ' to "a", 'ь' to "y", 'ю' to "yu", 'я' to "ya",
+)
+
+/** Writes Cyrillic names in Latin letters, keeping capitals: "Мотел Хентай" -> "Motel Hentay", "МЕГАЧАС" -> "MEGACHAS". */
+fun latin(s: String): String {
+    if (s.none { it in '\u0400'..'\u04FF' }) return s
+    val sb = StringBuilder()
+    for ((i, ch) in s.withIndex()) {
+        val low = ch.lowercaseChar()
+        val m = TRANSLIT[low]
+        if (m == null) { sb.append(ch); continue }
+        if (!ch.isUpperCase()) { sb.append(m); continue }
+        val nextUpper = s.getOrNull(i + 1)?.let { it.isLetter() && it.isUpperCase() } ?: false
+        val prevUpper = s.getOrNull(i - 1)?.let { it.isLetter() && it.isUpperCase() } ?: false
+        sb.append(if (nextUpper || prevUpper) m.uppercase() else m.replaceFirstChar { it.uppercase() })
+    }
+    return sb.toString()
+}
+
+/** A show or host name as it should appear in the chosen interface language. */
+fun shown(s: String, lang: String) = if (lang == "bg") s else latin(s)
+
 // ---------- Podcasts (always read live from radiotangra.com; nothing hard-coded) ----------
 data class Episode(val title: String, val page: String, val date: String = "", var mp3: String? = null)
 
