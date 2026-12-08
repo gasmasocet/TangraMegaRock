@@ -3,7 +3,7 @@ package com.fan.tangrarock
 /** Interface text in English and Bulgarian. Show names and hosts stay as the station writes them. */
 object T {
     private val en = mapOf(
-        "notice" to "Unofficial fan player. This is not the official Tangra Mega Rock app.",
+        "notice" to "Fan-made Radio Tangra player",
         "live" to "Live", "podcasts" to "Podcasts", "history" to "History", "settings" to "Settings",
         "fromSofia" to "Live from Sofia", "onAir" to "On air now", "until" to "until", "upNext" to "Up next",
         "tomorrow" to "tomorrow", "with" to "with",
@@ -34,7 +34,7 @@ object T {
         "min" to "min", "clipOf" to "Clip", "lockPlayer" to "Lock-screen player", "podOffline" to "Could not reach radiotangra.com. Check your connection.", "podOld" to "Could not reach radiotangra.com. Showing the list from your last visit.", "retry" to "Try again", "schedOffline" to "Could not load the schedule from radiotangra.com.", "schedOld" to "Offline: showing the schedule from your last visit.", "lockOn" to "Show the Tangra card on the lock screen while music plays", "allow" to "Allow", "fsiNeeded" to "Android needs your permission to show it on the lock screen", "nowPlayingClip" to "Playing a saved clip",
     )
     private val bg = mapOf(
-        "notice" to "Неофициален фен плейър. Това не е официалното приложение на Тангра Мега Рок.",
+        "notice" to "Фен плейър за Радио Тангра",
         "live" to "На живо", "podcasts" to "Подкасти", "history" to "История", "settings" to "Настройки",
         "fromSofia" to "На живо от София", "onAir" to "В ефир сега", "until" to "до", "upNext" to "Следва",
         "tomorrow" to "утре", "with" to "с",

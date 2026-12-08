@@ -110,8 +110,9 @@ fun App() {
             topBar = {
                 Text(
                     t("notice"),
-                    Modifier.fillMaxWidth().background(Red).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+                    Modifier.fillMaxWidth().background(Red).statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             },
             bottomBar = {
@@ -347,9 +348,11 @@ fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (B
     val all = remember(schedVer) { Sched.airings }
     val today = ZonedDateTime.now(z).toLocalDate()
     // The website's week, grouped by the day each show starts in the chosen time zone.
-    val days = remember(schedVer, myTime) { all.map { it.start.withZoneSameInstant(z).toLocalDate() }.distinct().filter { !it.isBefore(today) } }
-    var day by remember(schedVer, myTime) { mutableStateOf(days.firstOrNull()) }
-    val shows = all.filter { it.start.withZoneSameInstant(z).toLocalDate() == day }
+    val todaySofia = ZonedDateTime.now(SOFIA).toLocalDate()
+    // Days and order follow the website (Sofia); the time switch only changes the times shown.
+    val days = remember(schedVer) { all.map { it.start.withZoneSameInstant(SOFIA).toLocalDate() }.distinct().filter { !it.isBefore(todaySofia) } }
+    var day by remember(schedVer) { mutableStateOf(days.firstOrNull()) }
+    val shows = all.filter { it.start.withZoneSameInstant(SOFIA).toLocalDate() == day }
 
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         H1(t("week"))
@@ -366,7 +369,7 @@ fun Schedule(t: (String) -> String, lang: String, myTime: Boolean, setMyTime: (B
             if (Sched.offline) Text(t("schedOld"), color = Mute, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 days.forEach { d ->
-                    val label = if (d == today) t("today") else "${T.days[lang]!![d.dayOfWeek.value - 1]} ${d.dayOfMonth}"
+                    val label = if (d == todaySofia) t("today") else "${T.days[lang]!![d.dayOfWeek.value - 1]} ${d.dayOfMonth}"
                     Pill(label, day == d) { day = d }
                 }
             }
