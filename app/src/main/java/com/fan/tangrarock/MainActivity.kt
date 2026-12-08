@@ -30,6 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -251,6 +255,8 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
                 }
             }
 
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
             // Pulse with the music: glow ±25%, logo a few percent closer on loud beats.
             var pulse by remember { mutableFloatStateOf(0f) }
             LaunchedEffect(playing) {
@@ -268,6 +274,19 @@ fun LiveScreen(st: UiState, t: (String) -> String, lang: String, myTime: Boolean
             Image(
                 painterResource(R.drawable.logo), "Tangra Mega Rock logo",
                 Modifier.size(230.dp)
+                    .pointerInput(lang) {
+                        // Hold the logo for 1.5 seconds to open radiotangra.com
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            val released = withTimeoutOrNull(1500L) { waitForUpOrCancellation() }
+                            if (released == null) {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                val url = if (lang == "bg") "https://radiotangra.com/" else "https://radiotangra.com/en/"
+                                try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                                waitForUpOrCancellation()
+                            }
+                        }
+                    }
                     .graphicsLayer { scaleX = zoom; scaleY = zoom }
                     .drawBehind {
                         // faint yellow glow that falls off fast (exponentially) into black
